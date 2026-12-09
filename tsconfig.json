@@ -1,7 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "module": "es2022",
     "strict": true,
     "jsx": "react-jsx",
@@ -9,10 +12,19 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     },
-    "types": ["node", "vite/client"],
+    "types": [
+      "node",
+      "vite/client"
+    ],
     "noEmit": true,
     "skipLibCheck": true
-  }
+  },
+  "exclude": [
+    "native",
+    "node_modules"
+  ]
 }

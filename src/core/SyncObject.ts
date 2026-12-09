@@ -1,9 +1,10 @@
-import { migrations } from "@/server/migrations"
+import { migrations } from "../server/migrations"
 import { DurableObject } from "cloudflare:workers"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/durable-sqlite/driver"
 import { migrate } from "drizzle-orm/durable-sqlite/migrator"
 import { generateVAPIDKeys } from "web-push"
+import { generateAuthToken, hashAuthToken } from "./authTokens"
 import {
   createInternalErrorResponse,
   getRequestId,
@@ -13,7 +14,7 @@ import {
 } from "./error-reporting"
 import { orpcHandler } from "./orpcFunctions"
 import type { VapidDetails } from "./push-server"
-import { kvTable } from "./schema"
+import { authTokensTable, kvTable } from "./schema"
 
 const vapidDetailsKey = "vapidDetails"
 
@@ -86,6 +87,30 @@ export class SyncObject extends DurableObject {
 
       return createInternalErrorResponse(requestId)
     }
+  }
+
+  async createAuthToken(userId: string): Promise<string> {
+    const token = generateAuthToken()
+    await this.db.insert(authTokensTable).values({
+      tokenHash: await hashAuthToken(token),
+      userId,
+      createdAt: new Date().toISOString(),
+    })
+    return token
+  }
+
+  async getAuthTokenUserId(token: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ userId: authTokensTable.userId })
+      .from(authTokensTable)
+      .where(eq(authTokensTable.tokenHash, await hashAuthToken(token)))
+    return row?.userId ?? null
+  }
+
+  async deleteAuthToken(token: string): Promise<void> {
+    await this.db
+      .delete(authTokensTable)
+      .where(eq(authTokensTable.tokenHash, await hashAuthToken(token)))
   }
 
   private async ensureVapidDetails(): Promise<void> {

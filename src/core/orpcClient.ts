@@ -1,10 +1,9 @@
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
-import type { orpcRouter, sessionOrpcRouter } from "./orpcFunctions"
+import type { AppRpcClient, orpcRouter } from "./orpcFunctions"
 
 type SyncObjectRpcClient = RouterClient<typeof orpcRouter>
-type AppRpcClient = RouterClient<typeof orpcRouter & typeof sessionOrpcRouter>
 
 function getBaseUrl() {
   if (typeof window !== "undefined") {

@@ -83,7 +83,11 @@ export function hasCloudflareAccessConfig(
   request: Request,
   env: CloudflareAccessEnv | undefined,
 ): boolean {
-  return Boolean(request.headers.get("cf-access-jwt-assertion"))
+  // The env check also covers requests that bypass Access (e.g. native
+  // clients using bearer tokens) so they never fall back to demo mode.
+  return Boolean(
+    request.headers.get("cf-access-jwt-assertion") || env?.CF_ACCESS_AUD,
+  )
 }
 
 export async function getCloudflareAccessSession(

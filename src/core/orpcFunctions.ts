@@ -1,3 +1,4 @@
+import type { RouterClient } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/fetch"
 import { ResponseHeadersPlugin } from "@orpc/server/plugins"
 import { getActivity } from "./orpc/activity"
@@ -28,6 +29,7 @@ import {
   getSession,
   getSidebarSession,
   getWorkspaceMembers,
+  revokeAuthToken,
   switchDevUser,
 } from "./orpc/session"
 
@@ -61,8 +63,14 @@ export const sessionOrpcRouter = {
   getSidebarSession,
   getWorkspaceMembers,
   switchDevUser,
+  revokeAuthToken,
 }
 
 export const sessionOrpcHandler = new RPCHandler(sessionOrpcRouter, {
   plugins: [new ResponseHeadersPlugin()],
 })
+
+// Typed client for all /sync/orpc procedures (shared with the native app)
+export type AppRpcClient = RouterClient<
+  typeof orpcRouter & typeof sessionOrpcRouter
+>

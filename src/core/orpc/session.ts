@@ -3,6 +3,7 @@ import type { ResponseHeadersPluginContext } from "@orpc/server/plugins"
 import type { RuntimeEnv } from "luvabase/runtime"
 import { z } from "zod"
 import { getAppErrorView, isAppError } from "../appError"
+import { getBearerToken } from "../authTokens"
 import type { CloudflareAccessEnv } from "../cloudflareAccess"
 import {
   DEV_USER_COOKIE_NAME,
@@ -63,3 +64,11 @@ export const switchDevUser = base
       `${DEV_USER_COOKIE_NAME}=${encodeURIComponent(input.userId)}; Max-Age=${60 * 60 * 24 * 30}; Path=/; SameSite=Lax`,
     )
   })
+
+// Lets native clients log out by revoking the bearer token they're using
+export const revokeAuthToken = base.handler(async ({ context }) => {
+  const token = getBearerToken(context.request)
+  if (token) {
+    await context.env.SyncObject.getByName("workspace").deleteAuthToken(token)
+  }
+})

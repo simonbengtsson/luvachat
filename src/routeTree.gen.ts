@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
-import { Route as McpRouteImport } from './routes/mcp'
 import { Route as NewRouteImport } from './routes/new'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as ThreadsRouteImport } from './routes/threads'
@@ -28,11 +27,6 @@ const IndexRoute = IndexRouteImport.update({
 const ActivityRoute = ActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewRoute = NewRouteImport.update({
@@ -74,7 +68,6 @@ const CConversationIdReplyRoute = CConversationIdReplyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
-  '/mcp': typeof McpRoute
   '/new': typeof NewRouteWithChildren
   '/search': typeof SearchRoute
   '/threads': typeof ThreadsRoute
@@ -86,7 +79,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
-  '/mcp': typeof McpRoute
   '/new': typeof NewRouteWithChildren
   '/search': typeof SearchRoute
   '/threads': typeof ThreadsRoute
@@ -99,7 +91,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
-  '/mcp': typeof McpRoute
   '/new': typeof NewRouteWithChildren
   '/search': typeof SearchRoute
   '/threads': typeof ThreadsRoute
@@ -113,7 +104,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/activity'
-    | '/mcp'
     | '/new'
     | '/search'
     | '/threads'
@@ -125,7 +115,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/activity'
-    | '/mcp'
     | '/new'
     | '/search'
     | '/threads'
@@ -137,7 +126,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/activity'
-    | '/mcp'
     | '/new'
     | '/search'
     | '/threads'
@@ -150,7 +138,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivityRoute: typeof ActivityRoute
-  McpRoute: typeof McpRoute
   NewRoute: typeof NewRouteWithChildren
   SearchRoute: typeof SearchRoute
   ThreadsRoute: typeof ThreadsRoute
@@ -172,13 +159,6 @@ declare module '@tanstack/react-router' {
       path: '/activity'
       fullPath: '/activity'
       preLoaderRoute: typeof ActivityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/new': {
@@ -258,7 +238,6 @@ const CConversationIdRouteWithChildren = CConversationIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
-  McpRoute: McpRoute,
   NewRoute: NewRouteWithChildren,
   SearchRoute: SearchRoute,
   ThreadsRoute: ThreadsRoute,

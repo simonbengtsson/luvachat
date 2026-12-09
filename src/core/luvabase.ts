@@ -5,6 +5,8 @@ import {
   type Member,
   type RuntimeEnv,
 } from "luvabase/runtime";
+import { ORPCError } from "@orpc/server"
+import { getBearerToken } from "./authTokens"
 import {
   type CloudflareAccessEnv,
   getCloudflareAccessMembers,
@@ -83,6 +85,11 @@ export async function getSession(
   request: Request,
   env?: CloudflareAccessEnv,
 ): Promise<Session> {
+  const token = getBearerToken(request)
+  if (token) {
+    return getTokenSession(token, request, env!)
+  }
+
   const deploymentMode = getDeploymentMode(request, env)
   if (deploymentMode === "luvabase") {
     return getLuvabaseSession(request)
@@ -91,6 +98,24 @@ export async function getSession(
     return getCloudflareAccessSession(request, env!)
   }
   return getDemoSession(request)
+}
+
+// Bearer tokens are issued to native clients by /auth/native
+async function getTokenSession(
+  token: string,
+  request: Request,
+  env: CloudflareAccessEnv & RuntimeEnv,
+): Promise<Session> {
+  const userId = await env.SyncObject.getByName("workspace").getAuthTokenUserId(
+    token,
+  )
+  const members = userId ? await getMembers(request, env) : []
+  const member = members.find((member) => member.id === userId)
+  if (!member) {
+    throw new ORPCError("UNAUTHORIZED")
+  }
+
+  return { id: member.id, name: member.name, imageUrl: member.imageUrl }
 }
 
 function getDemoSession(request: Request): Session {

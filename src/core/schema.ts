@@ -238,3 +238,14 @@ export const kvTable = sqliteTable("kv", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 })
+
+// Long-lived bearer tokens for native clients. Only a hash of the token is stored.
+export const authTokensTable = sqliteTable(
+  "auth_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: text("user_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("auth_tokens_user_idx").on(table.userId)],
+)

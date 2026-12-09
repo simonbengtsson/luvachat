@@ -10,6 +10,10 @@ const config = defineConfig({
       new Date().toISOString(),
     ),
   },
+  server: {
+    // Lets the Expo web dev server (native/) call the API with cookies
+    cors: { origin: "http://localhost:8081", credentials: true },
+  },
   resolve: {
     // Mention in input failed without deduping
     dedupe: [
