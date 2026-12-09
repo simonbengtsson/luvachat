@@ -2,7 +2,7 @@ import { NewMessageInput } from "@/components/new-message-input"
 import { SiteHeader } from "@/components/site-header"
 import { Button } from "@/components/ui/button"
 import type { Member } from "@/core/luvabase"
-import { getWorkspaceMembers } from "@/route.functions"
+import { orpcClient } from "@/core/orpcClient"
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router"
 import { ArrowLeftIcon } from "lucide-react"
 
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/new/reply")({
   validateSearch: (search) => ({ members: `${search.members || ""}` }),
   loaderDeps: ({ search }) => ({ members: search.members }),
   loader: async ({ deps }) => {
-    const members = await getWorkspaceMembers()
+    const members = await orpcClient.getWorkspaceMembers()
     const memberIds = parseMemberIds(deps.members)
     const memberIdsSet = new Set(members.map((member) => member.id))
 

@@ -40,7 +40,6 @@ import {
 } from "@/core/push-client"
 import { useHasUnreadThreads } from "@/core/threadsQuery"
 import { cn } from "@/lib/utils"
-import { getSidebarSession } from "@/route.functions"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Link,
@@ -245,7 +244,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
   const hasUnreadThreadsQuery = useHasUnreadThreads()
   const sessionQuery = useQuery({
     queryKey: ["sidebar-session"],
-    queryFn: () => getSidebarSession(),
+    queryFn: () => orpcClient.getSidebarSession(),
   })
 
   const [notificationPermission, setNotificationPermission] =

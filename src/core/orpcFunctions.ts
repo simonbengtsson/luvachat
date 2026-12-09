@@ -1,4 +1,5 @@
 import { RPCHandler } from "@orpc/server/fetch"
+import { ResponseHeadersPlugin } from "@orpc/server/plugins"
 import { getActivity } from "./orpc/activity"
 import {
   createConversation,
@@ -23,6 +24,12 @@ import {
   getVapidPublicKey,
   savePushSubscription,
 } from "./orpc/push"
+import {
+  getSession,
+  getSidebarSession,
+  getWorkspaceMembers,
+  switchDevUser,
+} from "./orpc/session"
 
 export const orpcRouter = {
   getActivity,
@@ -46,3 +53,16 @@ export const orpcRouter = {
 }
 
 export const orpcHandler = new RPCHandler(orpcRouter)
+
+// Handled directly in the worker (before the session check) since they don't
+// need the database and must work without a valid session.
+export const sessionOrpcRouter = {
+  getSession,
+  getSidebarSession,
+  getWorkspaceMembers,
+  switchDevUser,
+}
+
+export const sessionOrpcHandler = new RPCHandler(sessionOrpcRouter, {
+  plugins: [new ResponseHeadersPlugin()],
+})

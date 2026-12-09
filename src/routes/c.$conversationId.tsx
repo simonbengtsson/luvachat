@@ -68,7 +68,6 @@ import { getScrollRestorationKey } from "@/core/scrollRestorationKey"
 import { threadsQueryKey } from "@/core/threadsQuery"
 import { useIsTouchDevice } from "@/hooks/use-touch-device"
 import { cn } from "@/lib/utils"
-import { getSession } from "@/route.functions"
 import {
   useInfiniteQuery,
   useMutation,
@@ -284,7 +283,7 @@ function RouteComponent() {
   const conversationQuery = useQuery(conversationQueryOptions(conversationId))
   const sessionQuery = useQuery({
     queryKey: ["conversation-session"],
-    queryFn: () => getSession(),
+    queryFn: () => orpcClient.getSession(),
   })
   const membersQuery = useWorkspaceMembers()
   const members = membersQuery.data ?? []

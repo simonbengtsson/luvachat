@@ -31,7 +31,7 @@ import type { Member } from "@/core/luvabase"
 import { useWorkspaceMembers } from "@/core/members"
 import type { EnrichedConversation } from "@/core/models"
 import { threadsInfiniteQueryOptions } from "@/core/threadsQuery"
-import { getSession } from "@/route.functions"
+import { orpcClient } from "@/core/orpcClient"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { ChevronRightIcon, FileIcon, MessageSquareTextIcon } from "lucide-react"
@@ -111,7 +111,7 @@ function RouteComponent() {
   const membersQuery = useWorkspaceMembers()
   const sessionQuery = useQuery({
     queryKey: ["threads-session"],
-    queryFn: () => getSession(),
+    queryFn: () => orpcClient.getSession(),
   })
 
   const items = threadsQuery.data?.items ?? []

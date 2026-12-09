@@ -27,7 +27,7 @@ import { useWorkspaceMembers } from "@/core/members"
 import { messageSearchInfiniteQueryOptions } from "@/core/messageSearchQuery"
 import type { EnrichedConversation, MessageSearchResult } from "@/core/models"
 import { cn } from "@/lib/utils"
-import { getSession } from "@/route.functions"
+import { orpcClient } from "@/core/orpcClient"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
@@ -233,7 +233,7 @@ function RouteComponent() {
   const membersQuery = useWorkspaceMembers()
   const sessionQuery = useQuery({
     queryKey: ["session"],
-    queryFn: () => getSession(),
+    queryFn: () => orpcClient.getSession(),
   })
 
   useEffect(() => {

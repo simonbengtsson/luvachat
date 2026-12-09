@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { initializeSyncConnection } from "@/core/clientConnection"
 import { useWorkspaceMembers } from "@/core/members"
 import { queryClient } from "@/core/queryClient"
-import { getSidebarSession } from "@/route.functions"
+import { orpcClient } from "@/core/orpcClient"
 import { QueryClientProvider, useQuery } from "@tanstack/react-query"
 import {
   HeadContent,
@@ -25,7 +25,7 @@ const siteDescription = "Self-hostable team chat"
 const siteUrl = "https://github.com/simonbengtsson/luvachat"
 const siteImageUrl = "/og.png"
 
-type SidebarSessionData = Awaited<ReturnType<typeof getSidebarSession>>
+type SidebarSessionData = Awaited<ReturnType<typeof orpcClient.getSidebarSession>>
 type ReadySidebarSessionData = SidebarSessionData & {
   session: NonNullable<SidebarSessionData["session"]>
 }
@@ -196,7 +196,7 @@ function RootAppShell({ children }: { children: React.ReactNode }) {
 function AppShellFrame({ children }: { children: React.ReactNode }) {
   const sessionQuery = useQuery({
     queryKey: ["sidebar-session"],
-    queryFn: () => getSidebarSession(),
+    queryFn: () => orpcClient.getSidebarSession(),
   })
   const sessionData = sessionQuery.data
   const hasSession = Boolean(sessionData?.session)

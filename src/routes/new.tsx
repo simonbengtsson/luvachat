@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button"
 import type { Member } from "@/core/luvabase"
 import { useIsTouchDevice } from "@/hooks/use-touch-device"
 import { cn } from "@/lib/utils"
-import { getWorkspaceMembers } from "@/route.functions"
+import { orpcClient } from "@/core/orpcClient"
 import {
   createFileRoute,
   Link,
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/new")({
   validateSearch: (search) => ({ members: `${search.members || ""}` }),
   loaderDeps: ({ search }) => ({ members: search.members }),
   loader: async ({ deps }) => {
-    const members = await getWorkspaceMembers()
+    const members = await orpcClient.getWorkspaceMembers()
     const memberIds = parseMemberIds(deps.members)
     const memberIdsSet = new Set(members.map((member) => member.id))
 

@@ -1,9 +1,10 @@
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { RouterClient } from "@orpc/server"
-import type { orpcRouter } from "./orpcFunctions"
+import type { orpcRouter, sessionOrpcRouter } from "./orpcFunctions"
 
 type SyncObjectRpcClient = RouterClient<typeof orpcRouter>
+type AppRpcClient = RouterClient<typeof orpcRouter & typeof sessionOrpcRouter>
 
 function getBaseUrl() {
   if (typeof window !== "undefined") {
@@ -13,7 +14,7 @@ function getBaseUrl() {
   return process.env.BASE_URL ?? "http://localhost:3000"
 }
 
-export let orpcClient = createORPCClient<SyncObjectRpcClient>(
+export let orpcClient = createORPCClient<AppRpcClient>(
   new RPCLink({
     url: () => new URL("/sync/orpc", getBaseUrl()).toString(),
   }),

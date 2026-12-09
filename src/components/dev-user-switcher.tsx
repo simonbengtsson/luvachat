@@ -1,5 +1,5 @@
 import { type Member } from "@/core/luvabase"
-import { switchDevUser } from "@/route.functions"
+import { orpcClient } from "@/core/orpcClient"
 import { useMutation } from "@tanstack/react-query"
 import { NativeSelect, NativeSelectOption } from "./ui/native-select"
 
@@ -12,11 +12,7 @@ export function DevUserSwitcher({
 }) {
   const switchDevUserMutation = useMutation({
     mutationFn: async (userId: string) => {
-      await switchDevUser({
-        data: {
-          userId,
-        },
-      })
+      await orpcClient.switchDevUser({ userId })
       window.location.reload()
     },
     onError: (error) => {

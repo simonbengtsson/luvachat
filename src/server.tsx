@@ -7,6 +7,7 @@ import {
   withRequestId,
 } from "./core/error-reporting"
 import { getSession } from "./core/luvabase"
+import { sessionOrpcHandler } from "./core/orpcFunctions"
 
 export { SyncObject } from "./core/SyncObject"
 
@@ -18,6 +19,14 @@ export default {
 
     try {
       if (url.pathname.startsWith("/sync")) {
+        const sessionRpc = await sessionOrpcHandler.handle(requestWithId, {
+          prefix: "/sync/orpc",
+          context: { request: requestWithId, env },
+        })
+        if (sessionRpc.matched) {
+          return sessionRpc.response
+        }
+
         const session = await getSession(requestWithId, env)
         userId = session.id
         const syncObject = env.SyncObject.getByName("workspace")
