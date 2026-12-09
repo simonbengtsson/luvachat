@@ -36,6 +36,9 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
 
+- Styling: NativeWind v4 (Tailwind CSS **v3** syntax, not v4) with `className`. Theme colors are HSL CSS variables in `src/global.css` (shadcn neutral, matching the web app). Keep `src/lib/theme.ts` (React Navigation colors) in sync with them. Merge classes with `cn` from `@/lib/utils`. UI components come from React Native Reusables (shadcn for React Native), added with `bunx @react-native-reusables/cli@latest add <component>` into `src/components/ui`.
+- Data: `src/data` holds the TanStack Query options, realtime cache updates and websocket sync (`sync.ts`), ported from the web app's `src/core`. Server types are re-exported from `src/data/types.ts` (type-only imports from the server).
+
 - This app targets iOS, Android and web (it will replace the TanStack Start web app). Web runs as a single page app (`web.output: "single"`) served by the Luvachat worker and uses its cookie based web auth, while native uses bearer tokens. Put platform differences in `.web.ts` files (see `src/lib/auth.web.ts`). Dev web: run `bun run dev` in the repo root, then `bun run web` here.
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

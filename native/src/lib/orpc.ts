@@ -1,10 +1,8 @@
 import type { AppRpcClient } from "../../../src/core/orpcFunctions"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
-import { QueryClient } from "@tanstack/react-query"
+import { queryClient } from "@/data/queryClient"
 import { clearCredentials, getCredentials } from "./auth"
-
-export const queryClient = new QueryClient()
 
 export const orpcClient = createORPCClient<AppRpcClient>(
   new RPCLink({
