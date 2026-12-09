@@ -84,9 +84,11 @@ export const sendMessage = base
     z.object({
       conversationId: z.string().min(1),
       threadRootMessageId: z.string().optional(),
-      content: z.string(),
+      // Plain text from the web editor, derived from enrichedHtml otherwise
+      content: z.string().default(""),
       tiptapJson: z.string().nullable().optional(),
-      attachments: z.array(attachmentFileSchema),
+      enrichedHtml: z.string().optional(),
+      attachments: z.array(attachmentFileSchema).default([]),
     }),
   )
   .handler(async ({ context, input }) => {
@@ -97,9 +99,10 @@ export const sendDirectMessage = base
   .input(
     directConversationMembersInputSchema.extend({
       conversationName: z.string().optional(),
-      content: z.string(),
+      content: z.string().default(""),
       tiptapJson: z.string().nullable().optional(),
-      attachments: z.array(attachmentFileSchema),
+      enrichedHtml: z.string().optional(),
+      attachments: z.array(attachmentFileSchema).default([]),
     }),
   )
   .handler(async ({ context, input }) => {
@@ -114,6 +117,7 @@ export const sendDirectMessage = base
       conversationId: conversation.id,
       content: input.content,
       tiptapJson: input.tiptapJson,
+      enrichedHtml: input.enrichedHtml,
       attachments: input.attachments,
     })
 

@@ -12,6 +12,10 @@ import type { EnrichedConversation } from "@/data/types"
 import { iconWithClassName } from "@/lib/icons"
 import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { signOut } from "@/lib/orpc"
+import {
+  unregisterPushNotifications,
+  useNotificationPermission,
+} from "@/lib/push-notifications"
 import { cn } from "@/lib/utils"
 import { router, usePathname, type Href } from "expo-router"
 import {
@@ -19,6 +23,7 @@ import {
   HashIcon,
   LogOutIcon,
   MessageSquareTextIcon,
+  PlusIcon,
   SearchIcon,
   SquarePenIcon,
   type LucideIcon,
@@ -32,6 +37,7 @@ for (const icon of [
   HashIcon,
   LogOutIcon,
   MessageSquareTextIcon,
+  PlusIcon,
   SearchIcon,
   SquarePenIcon,
 ]) {
@@ -101,15 +107,17 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
   }
 
   return (
+    // As the start page on mobile, the wrapper has no styles so it's
+    // flattened and the ScrollView is the screen's first view, which iOS
+    // needs to collapse the large title
     <View
-      className={cn(
-        "bg-sidebar",
-        variant === "sidebar" ? "w-72 border-r border-sidebar-border" : "flex-1",
-      )}
+      className={
+        variant === "sidebar" ? "w-72 border-r border-sidebar-border bg-sidebar" : "flex-1"
+      }
     >
       <ScrollView
         {...automaticContentInset}
-        className="flex-1"
+        className="flex-1 bg-sidebar"
         contentContainerClassName="gap-4 p-3"
       >
         {variant === "sidebar" && (
@@ -125,16 +133,27 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
           {renderNavItem("/activity", "Activity", BellIcon, hasUnreadActivity)}
           {renderNavItem("/search", "Search", SearchIcon)}
         </View>
-        {channels.length > 0 && (
-          <SidebarSection title="Channels">
-            {channels.map(renderConversation)}
-          </SidebarSection>
-        )}
+        <SidebarSection
+          title="Channels"
+          action={
+            <Pressable
+              onPress={() => router.push("/new-channel")}
+              accessibilityLabel="New channel"
+              hitSlop={8}
+              className="rounded p-0.5 active:bg-sidebar-active"
+            >
+              <PlusIcon size={14} className="text-muted-foreground" />
+            </Pressable>
+          }
+        >
+          {channels.map(renderConversation)}
+        </SidebarSection>
         {directMessages.length > 0 && (
           <SidebarSection title="Direct messages">
             {directMessages.map(renderConversation)}
           </SidebarSection>
         )}
+        <EnableNotificationsCard />
       </ScrollView>
       <UserBadge />
     </View>
@@ -153,12 +172,21 @@ export function NewMessageButton() {
   )
 }
 
-function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
+function SidebarSection({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <View>
-      <Text className="mb-1 ml-2 text-xs font-semibold text-muted-foreground">
-        {title}
-      </Text>
+      <View className="mb-1 ml-2 mr-1.5 flex-row items-center justify-between">
+        <Text className="text-xs font-semibold text-muted-foreground">{title}</Text>
+        {action}
+      </View>
       {children}
     </View>
   )
@@ -204,6 +232,29 @@ function SidebarItem({
   )
 }
 
+// Shown until notifications are allowed or denied (iOS only for now)
+function EnableNotificationsCard() {
+  const { canAsk, enable } = useNotificationPermission()
+  if (!canAsk) return null
+
+  return (
+    <Pressable
+      onPress={enable}
+      className="flex-row items-start gap-3 rounded-lg border border-sidebar-border px-3 py-3 active:bg-sidebar-active"
+    >
+      <BellIcon size={16} className="mt-0.5 text-muted-foreground" />
+      <View className="min-w-0 flex-1">
+        <Text className="text-sm font-medium text-sidebar-foreground">
+          Enable notifications
+        </Text>
+        <Text className="mt-1 text-xs text-muted-foreground">
+          Get notified about new messages and replies.
+        </Text>
+      </View>
+    </Pressable>
+  )
+}
+
 function UserBadge() {
   const { data: session } = useSession()
   const syncStatus = useSyncConnectionStatus()
@@ -213,7 +264,7 @@ function UserBadge() {
 
   return (
     <View
-      className="flex-row items-center gap-2.5 border-t border-sidebar-border px-4 pt-4"
+      className="flex-row items-center gap-2.5 border-t border-sidebar-border bg-sidebar px-4 pt-4"
       style={{ paddingBottom: insets.bottom + 16 }}
     >
       <Avatar name={session.name} imageUrl={session.imageUrl} size={32} />
@@ -232,7 +283,10 @@ function UserBadge() {
       {/* Web sign out is handled by the web auth provider */}
       {Platform.OS !== "web" && (
         <Pressable
-          onPress={signOut}
+          onPress={async () => {
+            await unregisterPushNotifications().catch(() => {})
+            await signOut()
+          }}
           accessibilityLabel="Sign out"
           className="rounded-lg p-1.5 active:bg-sidebar-active"
         >

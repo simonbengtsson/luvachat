@@ -65,7 +65,10 @@ export default function ThreadsScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    // No background or other styles here: iOS only collapses the large title
+    // when the list is the screen's first view (styled views aren't flattened).
+    // The stack's contentStyle gives the background.
+    <View className="flex-1">
       <ScreenHeader title="Threads" />
       <FlatList
         {...automaticContentInset}

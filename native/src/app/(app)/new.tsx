@@ -45,13 +45,11 @@ export default function NewMessageScreen() {
     .map((member) => member.name)
 
   const sendMessage = useMutation({
-    mutationFn: (content: string) =>
+    mutationFn: (enrichedHtml: string) =>
       orpcClient.sendDirectMessage({
         memberIds: selectedIds,
         conversationName: selectedNames.join(", "),
-        content,
-        tiptapJson: null,
-        attachments: [],
+        enrichedHtml,
       }),
     onSuccess: async ({ conversation }) => {
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey })

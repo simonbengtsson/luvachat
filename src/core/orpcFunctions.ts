@@ -21,8 +21,10 @@ import {
   toggleMessageReaction,
 } from "./orpc/messages"
 import {
+  deleteDevicePushToken,
   deletePushSubscription,
   getVapidPublicKey,
+  registerDevicePushToken,
   savePushSubscription,
 } from "./orpc/push"
 import {
@@ -52,6 +54,8 @@ export const orpcRouter = {
   getVapidPublicKey,
   savePushSubscription,
   deletePushSubscription,
+  registerDevicePushToken,
+  deleteDevicePushToken,
 }
 
 export const orpcHandler = new RPCHandler(orpcRouter)

@@ -3,7 +3,10 @@ import type { EnrichedMessage, Member } from "@/data/types"
 import { getCredentials } from "@/lib/auth"
 import { formatTime } from "@/lib/format"
 import { Image } from "expo-image"
-import { Pressable, Text, View } from "react-native"
+import { useEnrichedHtmlStyle } from "@/lib/enriched-html-style"
+import { useThemeColors } from "@/lib/theme"
+import { Linking, Pressable, Text, View } from "react-native"
+import { EnrichedText } from "react-native-enriched-html"
 
 type MessageItemProps = {
   message: EnrichedMessage
@@ -40,10 +43,15 @@ export function MessageItem({
           </View>
         )}
         {/* Content is Markdown, rendered as plain text for now */}
-        {message.content.length > 0 && (
-          <Text selectable className="text-base leading-snug text-foreground">
-            {message.content}
-          </Text>
+        {message.enrichedHtml ? (
+          <MessageHtml html={message.enrichedHtml} />
+        ) : (
+          // Older messages (and the web editor's) show as plain text
+          message.content.length > 0 && (
+            <Text selectable className="text-base leading-snug text-foreground">
+              {message.content}
+            </Text>
+          )
         )}
         {message.attachments.map((attachment) =>
           attachment.contentType.startsWith("image/") ? (
@@ -98,4 +106,20 @@ export function MessageItem({
 function getAssetUrl(storageKey: string) {
   const path = storageKey.split("/").map(encodeURIComponent).join("/")
   return new URL(`/assets/${path}`, getCredentials()!.serverUrl).toString()
+}
+
+function MessageHtml({ html }: { html: string }) {
+  const colors = useThemeColors()
+  const htmlStyle = useEnrichedHtmlStyle()
+
+  return (
+    <EnrichedText
+      selectable
+      style={{ fontSize: 16, lineHeight: 21, color: colors.foreground }}
+      htmlStyle={htmlStyle}
+      onLinkPress={({ url }) => Linking.openURL(url)}
+    >
+      {html}
+    </EnrichedText>
+  )
 }

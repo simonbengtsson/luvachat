@@ -1,3 +1,7 @@
+import {
+  ConversationMenu,
+  useNativeConversationMenu,
+} from "@/components/conversation-menu"
 import { MessageComposer } from "@/components/message-composer"
 import { ScreenHeader } from "@/components/screen-header"
 import { MessageList } from "@/components/message-list"
@@ -23,6 +27,7 @@ export default function ConversationScreen() {
   const headerHeight = useHeaderHeight()
   const isWide = useIsWideLayout()
   const title = useConversationTitle()(conversationId)
+  const isNativeMenu = useNativeConversationMenu()
 
   const { data: conversation } = useQuery({
     ...conversationQueryOptions(conversationId),
@@ -37,12 +42,10 @@ export default function ConversationScreen() {
   const messages = messagesQuery.data?.messages ?? []
 
   const sendMessage = useMutation({
-    mutationFn: (content: string) =>
+    mutationFn: (enrichedHtml: string) =>
       orpcClient.sendMessage({
         conversationId,
-        content,
-        tiptapJson: null,
-        attachments: [],
+        enrichedHtml,
       }),
     onSuccess: (message) => applyMessageCreatedToCache(queryClient, message),
   })
@@ -66,7 +69,17 @@ export default function ConversationScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={isWide ? 0 : headerHeight}
     >
-      <ScreenHeader title={title} />
+      <ScreenHeader
+        title={title}
+        right={
+          conversation && !isNativeMenu ? (
+            <ConversationMenu conversation={conversation} />
+          ) : undefined
+        }
+      />
+      {conversation && isNativeMenu && (
+        <ConversationMenu conversation={conversation} />
+      )}
       <MessageList
         messages={messages}
         onStartReached={() => {

@@ -4,6 +4,7 @@ import { SetupError } from "@/components/setup-error"
 import { initializeSyncConnection } from "@/data/sync"
 import { useIsWideLayout } from "@/lib/layout"
 import { orpcClient } from "@/lib/orpc"
+import { usePushNotifications } from "@/lib/push-notifications"
 import { useQuery } from "@tanstack/react-query"
 import { Slot, Stack } from "expo-router"
 import { useEffect } from "react"
@@ -42,6 +43,7 @@ function SignedInLayout() {
   const insets = useSafeAreaInsets()
 
   useEffect(() => initializeSyncConnection(), [])
+  usePushNotifications()
 
   if (isWide) {
     return (
@@ -72,14 +74,31 @@ function SignedInLayout() {
       <Stack.Screen name="threads" options={{ title: "Threads" }} />
       <Stack.Screen name="activity" options={{ title: "Activity" }} />
       <Stack.Screen name="search" options={{ title: "Search" }} />
-      <Stack.Screen name="c/[conversationId]/index" options={{ title: "" }} />
+      {/* Screens with a composer sit in a KeyboardAvoidingView, so iOS can't
+          collapse a large title (and chats start scrolled to the end) */}
+      <Stack.Screen
+        name="c/[conversationId]/index"
+        options={{ title: "", headerLargeTitle: false }}
+      />
       <Stack.Screen
         name="c/[conversationId]/thread/[messageId]"
-        options={{ title: "Thread" }}
+        options={{ title: "Thread", headerLargeTitle: false }}
       />
       <Stack.Screen
         name="new"
-        options={{ title: "New message", presentation: "modal" }}
+        options={{
+          title: "New message",
+          presentation: "modal",
+          headerLargeTitle: false,
+        }}
+      />
+      <Stack.Screen
+        name="new-channel"
+        options={{
+          title: "New channel",
+          presentation: "modal",
+          headerLargeTitle: false,
+        }}
       />
     </Stack>
   )

@@ -15,6 +15,8 @@ import nimbleNebula from "../../drizzle/20260323154000_nimble_nebula/migration.s
 import adorableBlizzard from "../../drizzle/20260323214001_adorable_blizzard/migration.sql"
 import robustSiren from "../../drizzle/20260412083641_robust_siren/migration.sql"
 import thirdDarwin from "../../drizzle/20261209201253_third_darwin/migration.sql"
+import floweryPaibok from "../../drizzle/20261209214931_flowery_paibok/migration.sql"
+import equalGateway from "../../drizzle/20261209220526_equal_gateway/migration.sql"
 
 export const migrations = {
   "20260308112408_pretty_silver_fox": prettySilverFox,
@@ -34,4 +36,6 @@ export const migrations = {
   "20260323214001_adorable_blizzard": adorableBlizzard,
   "20260412083641_robust_siren": robustSiren,
   "20261209201253_third_darwin": thirdDarwin,
+  "20261209214931_flowery_paibok": floweryPaibok,
+  "20261209220526_equal_gateway": equalGateway,
 }

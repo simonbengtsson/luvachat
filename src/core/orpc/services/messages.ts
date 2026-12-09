@@ -33,6 +33,7 @@ import {
   type MessageMention,
   type MessageReaction,
 } from "../../schema"
+import { parseEnrichedHtml } from "../../enrichedHtml"
 import type { OrpcContext } from "../context"
 import { broadcastConversationEvent } from "../realtime"
 import {
@@ -470,7 +471,15 @@ function extractMessageMentions(
   const mentionedUserIds = new Set<string>()
   collectMentionedUserIds(parsed, mentionedUserIds)
 
-  return Array.from(mentionedUserIds).map((mentionedUserId) => ({
+  return buildMessageMentions([...mentionedUserIds], messageId, createdAt)
+}
+
+function buildMessageMentions(
+  mentionedUserIds: string[],
+  messageId: string,
+  createdAt: string,
+): MessageMention[] {
+  return mentionedUserIds.map((mentionedUserId) => ({
     id: crypto.randomUUID(),
     messageId,
     type: "user",
@@ -542,6 +551,7 @@ async function getEnrichedMessageById(
       threadRootMessageId: messagesTable.threadRootMessageId,
       content: messagesTable.content,
       tiptapJson: messagesTable.tiptapJson,
+      enrichedHtml: messagesTable.enrichedHtml,
       createdAt: messagesTable.createdAt,
       userId: messagesTable.userId,
       threadReplyCount:
@@ -660,6 +670,7 @@ export async function getMessagesForConversation(
         threadRootMessageId: messagesTable.threadRootMessageId,
         content: messagesTable.content,
         tiptapJson: messagesTable.tiptapJson,
+        enrichedHtml: messagesTable.enrichedHtml,
         createdAt: messagesTable.createdAt,
         userId: messagesTable.userId,
         threadReplyCount:
@@ -691,6 +702,7 @@ export async function getMessagesForConversation(
         threadRootMessageId: messagesTable.threadRootMessageId,
         content: messagesTable.content,
         tiptapJson: messagesTable.tiptapJson,
+        enrichedHtml: messagesTable.enrichedHtml,
         createdAt: messagesTable.createdAt,
         userId: messagesTable.userId,
         threadReplyCount:
@@ -770,6 +782,7 @@ export async function getThreadsForUser(
       threadRootMessageId: messagesTable.threadRootMessageId,
       content: messagesTable.content,
       tiptapJson: messagesTable.tiptapJson,
+      enrichedHtml: messagesTable.enrichedHtml,
       createdAt: messagesTable.createdAt,
       userId: messagesTable.userId,
       threadReplyCount:
@@ -994,11 +1007,17 @@ export async function createMessageInConversation(
     threadRootMessageId?: string
     content: string
     tiptapJson?: string | null
+    // From the native composer. The plain text and mentions are derived from it.
+    enrichedHtml?: string
     attachments: File[]
   },
 ): Promise<EnrichedMessage> {
   await requireConversationAccess(context, input.conversationId)
-  const trimmedContent = input.content.trim()
+  const enriched = input.enrichedHtml
+    ? await parseEnrichedHtml(input.enrichedHtml)
+    : null
+  const content = enriched ? enriched.text : input.content
+  const trimmedContent = content.trim()
   const attachments = await Promise.all(
     input.attachments.map(
       async (attachment): Promise<AttachmentUploadInput> => ({
@@ -1016,7 +1035,7 @@ export async function createMessageInConversation(
 
   const createdAt = new Date().toISOString()
   const normalizedTiptapJson = normalizeTiptapJson(
-    trimmedContent ? input.tiptapJson : null,
+    trimmedContent && !enriched ? input.tiptapJson : null,
   )
   let threadRootMessageId: string | null = null
   let threadRootMessageUserId: string | null = null
@@ -1049,18 +1068,17 @@ export async function createMessageInConversation(
     id: crypto.randomUUID(),
     conversationId: input.conversationId,
     threadRootMessageId,
-    content: trimmedContent ? input.content : "",
+    content: trimmedContent ? content : "",
     tiptapJson: normalizedTiptapJson,
+    enrichedHtml: trimmedContent && enriched ? enriched.html : null,
     userId: context.userId,
     createdAt,
   }
   const uploadedKeys: string[] = []
   const attachmentRecords: MessageAttachment[] = []
-  const mentionRecords = extractMessageMentions(
-    normalizedTiptapJson,
-    messageRecord.id,
-    createdAt,
-  )
+  const mentionRecords = enriched
+    ? buildMessageMentions(enriched.mentionedUserIds, messageRecord.id, createdAt)
+    : extractMessageMentions(normalizedTiptapJson, messageRecord.id, createdAt)
   const activityEventRecords = buildMentionActivityEvents(
     mentionRecords,
     messageRecord,

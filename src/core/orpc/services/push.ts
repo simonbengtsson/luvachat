@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm"
+import { sendApnsNotification, type ApnsSecrets } from "../../apns"
 import type { EnrichedMessage } from "../../models"
 import {
   buildPushNotificationPayload,
@@ -7,9 +8,11 @@ import {
 import {
   conversationMembersTable,
   conversationsTable,
+  devicePushTokensTable,
   messagesTable,
   pushSubscriptionsTable,
   type Conversation,
+  type DevicePushTokenRecord,
   type PushSubscriptionRecord,
 } from "../../schema"
 import type { OrpcContext } from "../context"
@@ -44,16 +47,22 @@ async function listChannelPushRecipientUserIds(
   context: OrpcContext,
   message: EnrichedMessage,
 ): Promise<string[]> {
-  const recipients = await context.db
-    .select({
-      userId: pushSubscriptionsTable.userId,
-    })
-    .from(pushSubscriptionsTable)
-    .where(sql`${pushSubscriptionsTable.userId} <> ${message.userId}`)
-    .groupBy(pushSubscriptionsTable.userId)
-    .orderBy(asc(pushSubscriptionsTable.userId))
+  const [webRecipients, nativeRecipients] = await Promise.all([
+    context.db
+      .selectDistinct({ userId: pushSubscriptionsTable.userId })
+      .from(pushSubscriptionsTable)
+      .where(sql`${pushSubscriptionsTable.userId} <> ${message.userId}`),
+    context.db
+      .selectDistinct({ userId: devicePushTokensTable.userId })
+      .from(devicePushTokensTable)
+      .where(sql`${devicePushTokensTable.userId} <> ${message.userId}`),
+  ])
 
-  return recipients.map((recipient) => recipient.userId)
+  return [
+    ...new Set(
+      [...webRecipients, ...nativeRecipients].map((recipient) => recipient.userId),
+    ),
+  ].sort()
 }
 
 async function listConversationMemberPushRecipientUserIds(
@@ -129,6 +138,28 @@ async function listMutedConversationUserIds(
     )
 
   return new Set(mutedMemberships.map((membership) => membership.userId))
+}
+
+async function sendDevicePushNotification(
+  context: OrpcContext,
+  token: DevicePushTokenRecord,
+  message: EnrichedMessage,
+  payload: ReturnType<typeof buildPushNotificationPayload>,
+): Promise<void> {
+  const status = await sendApnsNotification(context.env as ApnsSecrets, token, {
+    title: payload.title,
+    body: payload.body,
+    url: message.threadRootMessageId
+      ? `/c/${message.conversationId}/thread/${message.threadRootMessageId}`
+      : `/c/${message.conversationId}`,
+    threadId: message.conversationId,
+  })
+
+  if (status === "disabled") {
+    await context.db
+      .delete(devicePushTokensTable)
+      .where(eq(devicePushTokensTable.token, token.token))
+  }
 }
 
 async function deletePushSubscriptionByEndpoint(
@@ -209,22 +240,28 @@ export async function sendPushNotifications(
   const enabledParticipantUserIds = participantUserIds.filter(
     (userId) => !mutedUserIds.has(userId),
   )
-  const subscriptions = await listPushSubscriptionsByUserIds(
-    context,
-    enabledParticipantUserIds,
-  )
-  if (subscriptions.length === 0) {
+  if (enabledParticipantUserIds.length === 0) {
     return
   }
+  const [subscriptions, deviceTokens] = await Promise.all([
+    listPushSubscriptionsByUserIds(context, enabledParticipantUserIds),
+    context.db
+      .select()
+      .from(devicePushTokensTable)
+      .where(inArray(devicePushTokensTable.userId, enabledParticipantUserIds)),
+  ])
 
   const payload = buildPushNotificationPayload(
     message,
     currentConversation.name,
   )
 
-  await Promise.allSettled(
-    subscriptions.map((subscription) =>
+  await Promise.allSettled([
+    ...subscriptions.map((subscription) =>
       sendPushNotification(context, subscription, payload),
     ),
-  )
+    ...deviceTokens.map((token) =>
+      sendDevicePushNotification(context, token, message, payload),
+    ),
+  ])
 }

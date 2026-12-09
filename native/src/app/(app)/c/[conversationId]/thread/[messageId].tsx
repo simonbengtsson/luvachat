@@ -29,13 +29,11 @@ export default function ThreadScreen() {
   )
 
   const sendReply = useMutation({
-    mutationFn: (content: string) =>
+    mutationFn: (enrichedHtml: string) =>
       orpcClient.sendMessage({
         conversationId,
         threadRootMessageId: messageId,
-        content,
-        tiptapJson: null,
-        attachments: [],
+        enrichedHtml,
       }),
     onSuccess: (message) => applyMessageCreatedToCache(queryClient, message),
   })

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm"
 import { z } from "zod"
-import { pushSubscriptionsTable } from "../schema"
+import { devicePushTokensTable, pushSubscriptionsTable } from "../schema"
 import { base } from "./context"
 
 const PushSubscriptionInputSchema = z.object({
@@ -55,6 +55,51 @@ export const deletePushSubscription = base
         and(
           eq(pushSubscriptionsTable.userId, context.userId),
           eq(pushSubscriptionsTable.endpoint, input.endpoint),
+        ),
+      )
+  })
+
+// APNs token of the native iOS app, sent on every launch once notifications
+// are allowed
+export const registerDevicePushToken = base
+  .input(
+    z.object({
+      token: z.string().min(1),
+      environment: z.enum(["development", "production"]),
+    }),
+  )
+  .handler(async ({ context, input }) => {
+    const now = new Date().toISOString()
+
+    await context.db
+      .insert(devicePushTokensTable)
+      .values({
+        token: input.token,
+        userId: context.userId,
+        environment: input.environment,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: devicePushTokensTable.token,
+        set: {
+          userId: context.userId,
+          environment: input.environment,
+          updatedAt: now,
+        },
+      })
+  })
+
+// Called on sign out so the device stops getting this user's notifications
+export const deleteDevicePushToken = base
+  .input(z.object({ token: z.string().min(1) }))
+  .handler(async ({ context, input }) => {
+    await context.db
+      .delete(devicePushTokensTable)
+      .where(
+        and(
+          eq(devicePushTokensTable.userId, context.userId),
+          eq(devicePushTokensTable.token, input.token),
         ),
       )
   })

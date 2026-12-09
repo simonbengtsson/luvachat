@@ -55,6 +55,12 @@ By default when restricting access to a worker it is only allowing the currently
 ]
 ```
 
+To send push notifications to the iOS app, create an APNs auth key in the Apple Developer portal (Keys → Apple Push Notifications service) and add these secrets. Without them iOS notifications are skipped.
+
+- `APNS_KEY_ID`: The key ID
+- `APNS_TEAM_ID`: Your Apple Developer team ID
+- `APNS_PRIVATE_KEY`: The contents of the downloaded `.p8` file
+
 ## Stack
 
 Luvachat is built as a TanStack Start app with a real-time sync and persistence layer on Cloudflare Durable Objects.

@@ -17,6 +17,7 @@ import {
 // - conversation_members
 // - thread_members
 // - push_subscriptions
+// - device_push_tokens
 // - kv
 
 export type Message = typeof messagesTable.$inferSelect
@@ -33,8 +34,13 @@ export const messagesTable = sqliteTable(
         onDelete: "cascade",
       },
     ),
+    // Plain text (search, notifications, previews), derived from enrichedHtml
+    // when that's set
     content: text("content").notNull(),
+    // Legacy rich text from the TanStack web editor
     tiptapJson: text("tiptap_json"),
+    // Rich text from react-native-enriched-html, sanitized by the server
+    enrichedHtml: text("enriched_html"),
     createdAt: text("created_at").notNull(),
     userId: text("user_id").notNull(),
   },
@@ -229,6 +235,22 @@ export const pushSubscriptionsTable = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [index("push_subscriptions_user_idx").on(table.userId)],
+)
+
+// APNs device tokens of the native iOS app
+export type DevicePushTokenRecord = typeof devicePushTokensTable.$inferSelect
+export const devicePushTokensTable = sqliteTable(
+  "device_push_tokens",
+  {
+    token: text("token").primaryKey(),
+    userId: text("user_id").notNull(),
+    environment: text("environment", {
+      enum: ["development", "production"],
+    }).notNull(), // APNs sandbox (development builds) or production
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("device_push_tokens_user_idx").on(table.userId)],
 )
 
 export type KvRecord = typeof kvTable.$inferSelect
