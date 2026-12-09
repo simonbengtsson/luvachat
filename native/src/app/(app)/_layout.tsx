@@ -9,6 +9,7 @@ export default function AppLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ title: "Luvachat" }} />
+      <Stack.Screen name="c/[conversationId]" options={{ title: "" }} />
     </Stack>
   )
 }

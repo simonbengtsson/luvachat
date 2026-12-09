@@ -8,7 +8,7 @@ import { useSyncConnectionStatus } from "@/data/sync"
 import type { EnrichedConversation } from "@/data/types"
 import { signOut } from "@/lib/orpc"
 import { cn } from "@/lib/utils"
-import { Stack } from "expo-router"
+import { Link, Stack } from "expo-router"
 import { Platform, Pressable, SectionList, Text, View } from "react-native"
 
 export default function ConversationsScreen() {
@@ -35,18 +35,26 @@ export default function ConversationsScreen() {
     const isUnread = isConversationUnread(conversation)
 
     return (
-      <View className="flex-row items-center px-4 py-3">
-        <Text
-          className={cn(
-            "flex-1 text-base text-foreground",
-            isUnread && "font-semibold",
-          )}
-          numberOfLines={1}
-        >
-          {conversation.type === "channel" ? `# ${name}` : name}
-        </Text>
-        {isUnread && <View className="size-2 rounded-full bg-primary" />}
-      </View>
+      <Link
+        href={{
+          pathname: "/c/[conversationId]",
+          params: { conversationId: conversation.id },
+        }}
+        asChild
+      >
+        <Pressable className="flex-row items-center px-4 py-3 active:bg-accent">
+          <Text
+            className={cn(
+              "flex-1 text-base text-foreground",
+              isUnread && "font-semibold",
+            )}
+            numberOfLines={1}
+          >
+            {conversation.type === "channel" ? `# ${name}` : name}
+          </Text>
+          {isUnread && <View className="size-2 rounded-full bg-primary" />}
+        </Pressable>
+      </Link>
     )
   }
 
