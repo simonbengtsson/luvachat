@@ -8,7 +8,14 @@
     "scheme": "luvachat",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.luvabase.luvachat"
+      "bundleIdentifier": "com.luvabase.luvachat",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Luvachat connects to the development server on your local network.",
+        "NSBonjourServices": [
+          "_expo._tcp",
+          "_http._tcp"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {

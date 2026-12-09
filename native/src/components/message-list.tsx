@@ -1,6 +1,7 @@
 import { MessageItem } from "@/components/message-item"
 import { useMembersById } from "@/data/members"
 import type { EnrichedMessage } from "@/data/types"
+import { automaticContentInset } from "@/lib/layout"
 import { LegendList } from "@legendapp/list/react-native"
 import { Text, View } from "react-native"
 
@@ -27,6 +28,9 @@ export function MessageList({
       data={messages}
       keyExtractor={(message) => message.id}
       estimatedItemSize={60}
+      style={{ flex: 1 }}
+      recycleItems={false}
+      {...automaticContentInset}
       alignItemsAtEnd
       initialScrollAtEnd
       maintainScrollAtEnd

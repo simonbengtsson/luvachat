@@ -1,3 +1,4 @@
+import { automaticContentInset } from "@/lib/layout"
 import { Avatar } from "@/components/avatar"
 import { useConversationTitle } from "@/data/conversations"
 import { useMembersById } from "@/data/members"
@@ -8,9 +9,11 @@ import { openConversationOrThread } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { ScreenHeader } from "@/components/screen-header"
-import { FlatList, Pressable, Text, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { FlatList, Platform, Pressable, Text, View } from "react-native"
 
 export default function ThreadsScreen() {
+  const insets = useSafeAreaInsets()
   const threadsQuery = useInfiniteQuery(threadsInfiniteQueryOptions())
   const getTitle = useConversationTitle()
   const membersById = useMembersById()
@@ -65,6 +68,11 @@ export default function ThreadsScreen() {
     <View className="flex-1 bg-background">
       <ScreenHeader title="Threads" />
       <FlatList
+        {...automaticContentInset}
+        // iOS insets the bottom through contentInsetAdjustmentBehavior
+        contentContainerStyle={{
+          paddingBottom: Platform.OS === "ios" ? 0 : insets.bottom,
+        }}
       data={threadsQuery.data?.items ?? []}
       keyExtractor={(item) => `${item.type}-${item.message.id}`}
       renderItem={({ item }) => renderItem(item)}

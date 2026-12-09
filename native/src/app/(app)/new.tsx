@@ -5,10 +5,10 @@ import { conversationsQueryKey } from "@/data/conversations"
 import { useSession, useWorkspaceMembers } from "@/data/members"
 import { queryClient } from "@/data/queryClient"
 import { iconWithClassName } from "@/lib/icons"
-import { useIsWideLayout } from "@/lib/layout"
+import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { orpcClient } from "@/lib/orpc"
 import { useMutation } from "@tanstack/react-query"
-import { router } from "expo-router"
+import { router, Stack } from "expo-router"
 import { useHeaderHeight } from "expo-router/react-navigation"
 import { CheckIcon } from "lucide-react-native"
 import { useState } from "react"
@@ -21,6 +21,7 @@ import {
   TextInput,
   View,
 } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 iconWithClassName(CheckIcon)
 
@@ -29,6 +30,7 @@ iconWithClassName(CheckIcon)
 export default function NewMessageScreen() {
   const headerHeight = useHeaderHeight()
   const isWide = useIsWideLayout()
+  const insets = useSafeAreaInsets()
   const { data: session } = useSession()
   const { data: members = [] } = useWorkspaceMembers()
   const [filter, setFilter] = useState("")
@@ -75,23 +77,42 @@ export default function NewMessageScreen() {
       keyboardVerticalOffset={isWide ? 0 : headerHeight}
     >
       <ScreenHeader title="New message" />
-      <View className="gap-2 border-b border-border p-3">
-        <Text className="text-sm text-muted-foreground" numberOfLines={2}>
-          To:{" "}
-          <Text className="font-medium text-foreground">
-            {selectedNames.join(", ")}
-          </Text>
-        </Text>
-        <TextInput
-          className="rounded-lg border border-input px-3.5 py-2.5 text-base text-foreground"
-          value={filter}
-          onChangeText={setFilter}
+      {/* Mobile filters from the header so nothing sits under it */}
+      {isWide ? (
+        <View className="border-b border-border p-3">
+          <TextInput
+            className="rounded-lg border border-input px-3.5 py-2.5 text-base text-foreground"
+            value={filter}
+            onChangeText={setFilter}
+            placeholder="Search people"
+            placeholderClassName="text-muted-foreground"
+            autoCorrect={false}
+          />
+        </View>
+      ) : (
+        <Stack.SearchBar
           placeholder="Search people"
-          placeholderClassName="text-muted-foreground"
-          autoCorrect={false}
+          hideWhenScrolling={false}
+          onChangeText={(event) => setFilter(event.nativeEvent.text)}
+          onCancelButtonPress={() => setFilter("")}
         />
-      </View>
+      )}
       <FlatList
+        {...automaticContentInset}
+        // The composer clears the home indicator once people are selected, and
+        // iOS insets it through contentInsetAdjustmentBehavior otherwise
+        contentContainerStyle={{
+          paddingBottom:
+            selectedIds.length > 0 || Platform.OS === "ios" ? 0 : insets.bottom,
+        }}
+        ListHeaderComponent={
+          <Text className="px-4 py-3 text-sm text-muted-foreground" numberOfLines={2}>
+            To:{" "}
+            <Text className="font-medium text-foreground">
+              {selectedNames.join(", ")}
+            </Text>
+          </Text>
+        }
         data={visibleMembers}
         keyExtractor={(member) => member.id}
         keyboardShouldPersistTaps="handled"

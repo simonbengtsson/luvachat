@@ -1,3 +1,4 @@
+import { automaticContentInset } from "@/lib/layout"
 import { Avatar } from "@/components/avatar"
 import { activityInfiniteQueryOptions } from "@/data/activity"
 import { useConversationTitle } from "@/data/conversations"
@@ -8,11 +9,13 @@ import { openConversationOrThread } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { ScreenHeader } from "@/components/screen-header"
-import { FlatList, Pressable, Text, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { FlatList, Platform, Pressable, Text, View } from "react-native"
 
 // Mentions of and reactions to the current user. Items become read when the
 // conversation or thread they're in is viewed.
 export default function ActivityScreen() {
+  const insets = useSafeAreaInsets()
   const activityQuery = useInfiniteQuery(activityInfiniteQueryOptions())
   const getTitle = useConversationTitle()
   const membersById = useMembersById()
@@ -66,6 +69,11 @@ export default function ActivityScreen() {
     <View className="flex-1 bg-background">
       <ScreenHeader title="Activity" />
       <FlatList
+        {...automaticContentInset}
+        // iOS insets the bottom through contentInsetAdjustmentBehavior
+        contentContainerStyle={{
+          paddingBottom: Platform.OS === "ios" ? 0 : insets.bottom,
+        }}
       data={activityQuery.data?.activity ?? []}
       keyExtractor={(activity) => activity.id}
       renderItem={({ item }) => renderItem(item)}

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 // Keeps the sidebar (start page) underneath any page on mobile, so back
 // always leads to it
-export const unstable_settings = { initialRouteName: "index" }
+export const unstable_settings = { anchor: "index" }
 
 // Screens for a signed-in user
 export default function AppLayout() {
@@ -47,7 +47,11 @@ function SignedInLayout() {
     return (
       <View
         className="flex-1 flex-row bg-background"
-        style={{ paddingTop: insets.top }}
+        style={{
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
       >
         <AppSidebar variant="sidebar" />
         <View className="flex-1">
@@ -58,11 +62,13 @@ function SignedInLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
-      <Stack.Screen
-        name="index"
-        options={{ title: "Luvachat", headerLargeTitle: true }}
-      />
+    <Stack
+      screenOptions={{
+        headerBackButtonDisplayMode: "minimal",
+        headerLargeTitle: true,
+      }}
+    >
+      <Stack.Screen name="index" options={{ title: "Luvachat" }} />
       <Stack.Screen name="threads" options={{ title: "Threads" }} />
       <Stack.Screen name="activity" options={{ title: "Activity" }} />
       <Stack.Screen name="search" options={{ title: "Search" }} />

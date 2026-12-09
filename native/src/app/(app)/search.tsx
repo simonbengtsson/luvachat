@@ -1,25 +1,36 @@
 import { Avatar } from "@/components/avatar"
+import { ScreenHeader } from "@/components/screen-header"
 import { useConversationTitle } from "@/data/conversations"
 import { useMembersById } from "@/data/members"
 import { messageSearchInfiniteQueryOptions } from "@/data/search"
 import type { MessageSearchResult } from "@/data/types"
 import { formatShortDate } from "@/lib/format"
+import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { openConversationOrThread } from "@/lib/navigation"
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { useState } from "react"
-import { ScreenHeader } from "@/components/screen-header"
-import { FlatList, Pressable, Text, TextInput, View } from "react-native"
+import { Stack } from "expo-router"
+import { useEffect, useState } from "react"
+import { FlatList, Platform, Pressable, Text, TextInput, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 // Markers the server puts around matched terms in contentPreview
 const MATCH_START = "__match_start__"
 const MATCH_END = "__match_end__"
 
 export default function SearchScreen() {
+  const insets = useSafeAreaInsets()
+  const isWide = useIsWideLayout()
   const [text, setText] = useState("")
   const [query, setQuery] = useState("")
   const searchQuery = useInfiniteQuery(messageSearchInfiniteQueryOptions(query))
   const getTitle = useConversationTitle()
   const membersById = useMembersById()
+
+  // Waits for a pause in typing so every key press doesn't start a search
+  useEffect(() => {
+    const timeoutId = setTimeout(() => setQuery(text.trim()), 250)
+    return () => clearTimeout(timeoutId)
+  }, [text])
 
   function renderItem(result: MessageSearchResult) {
     const author = membersById.get(result.userId)
@@ -57,22 +68,36 @@ export default function SearchScreen() {
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader title="Search" />
-      <View className="border-b border-border p-3">
-        <TextInput
-          className="rounded-lg border border-input px-3.5 py-2.5 text-base text-foreground"
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={() => setQuery(text.trim())}
+      {/* Mobile searches from the header so nothing sits under it */}
+      {isWide ? (
+        <View className="border-b border-border p-3">
+          <TextInput
+            className="rounded-lg border border-input px-3.5 py-2.5 text-base text-foreground"
+            value={text}
+            onChangeText={setText}
+            placeholder="Search messages"
+            placeholderClassName="text-muted-foreground"
+            autoCorrect={false}
+            autoFocus
+          />
+        </View>
+      ) : (
+        <Stack.SearchBar
           placeholder="Search messages"
-          placeholderClassName="text-muted-foreground"
-          returnKeyType="search"
-          autoCorrect={false}
+          autoFocus
+          hideWhenScrolling={false}
+          onChangeText={(event) => setText(event.nativeEvent.text)}
+          onCancelButtonPress={() => setText("")}
         />
-      </View>
+      )}
       <FlatList
         data={searchQuery.data?.results ?? []}
         keyExtractor={(result) => result.messageId}
         renderItem={({ item }) => renderItem(item)}
+        {...automaticContentInset}
+        // iOS insets the bottom through contentInsetAdjustmentBehavior
+        contentContainerStyle={{ paddingBottom: Platform.OS === "ios" ? 0 : insets.bottom }}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         onEndReached={() => {
           if (searchQuery.hasNextPage && !searchQuery.isFetchingNextPage) {

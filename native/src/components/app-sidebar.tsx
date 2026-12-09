@@ -10,7 +10,7 @@ import { useSyncConnectionStatus } from "@/data/sync"
 import { useHasUnreadThreads } from "@/data/threads"
 import type { EnrichedConversation } from "@/data/types"
 import { iconWithClassName } from "@/lib/icons"
-import { useIsWideLayout } from "@/lib/layout"
+import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { signOut } from "@/lib/orpc"
 import { cn } from "@/lib/utils"
 import { router, usePathname, type Href } from "expo-router"
@@ -25,6 +25,7 @@ import {
 } from "lucide-react-native"
 import type { ReactNode } from "react"
 import { Platform, Pressable, ScrollView, Text, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 for (const icon of [
   BellIcon,
@@ -107,7 +108,7 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
       )}
     >
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        {...automaticContentInset}
         className="flex-1"
         contentContainerClassName="gap-4 p-3"
       >
@@ -206,11 +207,15 @@ function SidebarItem({
 function UserBadge() {
   const { data: session } = useSession()
   const syncStatus = useSyncConnectionStatus()
+  const insets = useSafeAreaInsets()
 
   if (!session) return null
 
   return (
-    <View className="flex-row items-center gap-2.5 border-t border-sidebar-border p-4">
+    <View
+      className="flex-row items-center gap-2.5 border-t border-sidebar-border px-4 pt-4"
+      style={{ paddingBottom: insets.bottom + 16 }}
+    >
       <Avatar name={session.name} imageUrl={session.imageUrl} size={32} />
       <View className="min-w-0 flex-1">
         <Text numberOfLines={1} className="font-semibold text-sidebar-foreground">
