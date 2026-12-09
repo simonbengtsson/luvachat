@@ -38,7 +38,7 @@ export function ReactionHoverButton({
             onOpenChange(true)
           })
         }
-        className="rounded-md border border-border bg-background p-1.5 shadow-sm web:hover:bg-accent"
+        className="rounded-md border border-border bg-background p-1 shadow-sm web:hover:bg-accent"
       >
         <SmilePlusIcon size={16} className="text-muted-foreground" />
       </Pressable>

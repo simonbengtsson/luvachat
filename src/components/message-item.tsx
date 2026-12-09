@@ -46,8 +46,8 @@ export function MessageItem({
               onLongPress?.()
             }
       }
-      onHoverIn={() => setIsHovered(true)}
-      onHoverOut={() => setIsHovered(false)}
+      onPointerEnter={() => setIsHovered(true)}
+      onPointerLeave={() => setIsHovered(false)}
       className={cn(
         "flex-row gap-3 px-4",
         showHeader && "pt-3",
@@ -57,7 +57,7 @@ export function MessageItem({
       )}
     >
       {isWeb && (isHovered || isReactionsOpen) && (
-        <View className="absolute -top-3 right-4 z-10">
+        <View className="absolute inset-y-0 right-4 z-10 justify-center">
           <ReactionHoverButton
             message={message}
             onOpenChange={setIsReactionsOpen}
