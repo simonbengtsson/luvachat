@@ -74,8 +74,9 @@ function SignedInLayout() {
       <Stack.Screen name="threads" options={{ title: "Threads" }} />
       <Stack.Screen name="activity" options={{ title: "Activity" }} />
       <Stack.Screen name="search" options={{ title: "Search" }} />
-      {/* Screens with a composer sit in a KeyboardAvoidingView, so iOS can't
-          collapse a large title (and chats start scrolled to the end) */}
+      {/* Screens with a composer use small titles, like Messages and Mail
+          (chats start scrolled to the end, so a large title would look
+          collapsed anyway) */}
       <Stack.Screen
         name="c/[conversationId]/index"
         options={{ title: "", headerLargeTitle: false }}

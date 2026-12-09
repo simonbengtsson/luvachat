@@ -16,16 +16,12 @@ import { applyMessageCreatedToCache } from "@/data/realtimeCache"
 import { markConversationViewed } from "@/data/viewed"
 import { orpcClient } from "@/lib/orpc"
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query"
-import { useIsWideLayout } from "@/lib/layout"
 import { router, useLocalSearchParams } from "expo-router"
-import { useHeaderHeight } from "expo-router/react-navigation"
 import { useEffect } from "react"
-import { KeyboardAvoidingView, Platform } from "react-native"
+import { View } from "react-native"
 
 export default function ConversationScreen() {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>()
-  const headerHeight = useHeaderHeight()
-  const isWide = useIsWideLayout()
   const title = useConversationTitle()(conversationId)
   const isNativeMenu = useNativeConversationMenu()
 
@@ -64,11 +60,7 @@ export default function ConversationScreen() {
   }, [conversationId, conversation, latestMessage])
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={isWide ? 0 : headerHeight}
-    >
+    <View className="flex-1">
       <ScreenHeader
         title={title}
         right={
@@ -93,11 +85,13 @@ export default function ConversationScreen() {
             params: { conversationId, messageId: message.id },
           })
         }
+        composer={
+          <MessageComposer
+            placeholder={title ? `Message ${title}` : "Message"}
+            onSend={sendMessage.mutateAsync}
+          />
+        }
       />
-      <MessageComposer
-        placeholder={title ? `Message ${title}` : "Message"}
-        onSend={sendMessage.mutateAsync}
-      />
-    </KeyboardAvoidingView>
+    </View>
   )
 }

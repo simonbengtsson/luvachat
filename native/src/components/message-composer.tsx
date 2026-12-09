@@ -3,7 +3,6 @@ import { useWorkspaceMembers } from "@/data/members"
 import { useEnrichedHtmlStyle } from "@/lib/enriched-html-style"
 import { iconWithClassName } from "@/lib/icons"
 import { useThemeColors } from "@/lib/theme"
-import { useKeyboardVisible } from "@/lib/use-keyboard-visible"
 import { cn } from "@/lib/utils"
 import {
   BoldIcon,
@@ -22,7 +21,6 @@ import {
   type EnrichedTextInputInstance,
   type OnChangeStateEvent,
 } from "react-native-enriched-html"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 for (const icon of [
   BoldIcon,
@@ -52,8 +50,6 @@ export function MessageComposer({
   const [styleState, setStyleState] = useState<OnChangeStateEvent>()
   // Text typed after @, or null when not mentioning
   const [mentionQuery, setMentionQuery] = useState<string | null>(null)
-  const insets = useSafeAreaInsets()
-  const isKeyboardVisible = useKeyboardVisible()
   const colors = useThemeColors()
   const htmlStyle = useEnrichedHtmlStyle()
 
@@ -115,13 +111,8 @@ export function MessageComposer({
   ]
 
   return (
-    <View
-      className="border-t border-border bg-background px-3 pt-2"
-      // Clear the home indicator, except when the keyboard covers it
-      style={{
-        paddingBottom: isKeyboardVisible ? 8 : Math.max(insets.bottom, 8),
-      }}
-    >
+    // The surrounding layout handles the keyboard and the bottom safe area
+    <View className="border-t border-border bg-background px-3 pt-2">
       {mentionQuery !== null && (
         <MentionSuggestions
           query={mentionQuery}

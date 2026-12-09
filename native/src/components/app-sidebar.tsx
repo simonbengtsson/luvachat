@@ -133,20 +133,14 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
           {renderNavItem("/activity", "Activity", BellIcon, hasUnreadActivity)}
           {renderNavItem("/search", "Search", SearchIcon)}
         </View>
-        <SidebarSection
-          title="Channels"
-          action={
-            <Pressable
-              onPress={() => router.push("/new-channel")}
-              accessibilityLabel="New channel"
-              hitSlop={8}
-              className="rounded p-0.5 active:bg-sidebar-active"
-            >
-              <PlusIcon size={14} className="text-muted-foreground" />
-            </Pressable>
-          }
-        >
+        <SidebarSection title="Channels">
           {channels.map(renderConversation)}
+          <SidebarItem
+            href="/new-channel"
+            isSelected={pathname === "/new-channel"}
+            icon={<PlusIcon size={18} className="text-muted-foreground" />}
+            label="Add Channel"
+          />
         </SidebarSection>
         {directMessages.length > 0 && (
           <SidebarSection title="Direct messages">
@@ -172,21 +166,12 @@ export function NewMessageButton() {
   )
 }
 
-function SidebarSection({
-  title,
-  action,
-  children,
-}: {
-  title: string
-  action?: ReactNode
-  children: ReactNode
-}) {
+function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View>
-      <View className="mb-1 ml-2 mr-1.5 flex-row items-center justify-between">
-        <Text className="text-xs font-semibold text-muted-foreground">{title}</Text>
-        {action}
-      </View>
+      <Text className="mb-1 ml-2 text-xs font-semibold text-muted-foreground">
+        {title}
+      </Text>
       {children}
     </View>
   )

@@ -8,11 +8,9 @@ import { applyMessageCreatedToCache } from "@/data/realtimeCache"
 import { markThreadViewed } from "@/data/viewed"
 import { orpcClient } from "@/lib/orpc"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { useIsWideLayout } from "@/lib/layout"
 import { router, useLocalSearchParams } from "expo-router"
-import { useHeaderHeight } from "expo-router/react-navigation"
 import { useEffect } from "react"
-import { KeyboardAvoidingView, Platform } from "react-native"
+import { View } from "react-native"
 
 // Thread replies (the web app's c/$id/reply). The root message comes first.
 export default function ThreadScreen() {
@@ -20,8 +18,6 @@ export default function ThreadScreen() {
     conversationId: string
     messageId: string
   }>()
-  const headerHeight = useHeaderHeight()
-  const isWide = useIsWideLayout()
   const conversationTitle = useConversationTitle()(conversationId)
 
   const { data: messages = [] } = useQuery(
@@ -47,11 +43,7 @@ export default function ThreadScreen() {
   }, [conversationId, messageId, latestMessageId])
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={isWide ? 0 : headerHeight}
-    >
+    <View className="flex-1">
       <ScreenHeader
         title={conversationTitle ? `Thread in ${conversationTitle}` : "Thread"}
         onBack={() =>
@@ -63,8 +55,16 @@ export default function ThreadScreen() {
               })
         }
       />
-      <MessageList messages={messages} threadRootId={messageId} />
-      <MessageComposer placeholder="Reply in thread" onSend={sendReply.mutateAsync} />
-    </KeyboardAvoidingView>
+      <MessageList
+        messages={messages}
+        threadRootId={messageId}
+        composer={
+          <MessageComposer
+            placeholder="Reply in thread"
+            onSend={sendReply.mutateAsync}
+          />
+        }
+      />
+    </View>
   )
 }

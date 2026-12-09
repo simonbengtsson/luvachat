@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/avatar"
+import { ComposerDock } from "@/components/composer-dock"
 import { MessageComposer } from "@/components/message-composer"
 import { ScreenHeader } from "@/components/screen-header"
 import { conversationsQueryKey } from "@/data/conversations"
@@ -9,12 +10,10 @@ import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { orpcClient } from "@/lib/orpc"
 import { useMutation } from "@tanstack/react-query"
 import { router, Stack } from "expo-router"
-import { useHeaderHeight } from "expo-router/react-navigation"
 import { CheckIcon } from "lucide-react-native"
 import { useState } from "react"
 import {
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   Text,
@@ -28,7 +27,6 @@ iconWithClassName(CheckIcon)
 // Pick members to message. Sending finds or creates the direct/group
 // conversation on the server and opens it.
 export default function NewMessageScreen() {
-  const headerHeight = useHeaderHeight()
   const isWide = useIsWideLayout()
   const insets = useSafeAreaInsets()
   const { data: session } = useSession()
@@ -69,11 +67,7 @@ export default function NewMessageScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={isWide ? 0 : headerHeight}
-    >
+    <View className="flex-1">
       <ScreenHeader title="New message" />
       {/* Mobile filters from the header so nothing sits under it */}
       {isWide ? (
@@ -104,7 +98,10 @@ export default function NewMessageScreen() {
             selectedIds.length > 0 || Platform.OS === "ios" ? 0 : insets.bottom,
         }}
         ListHeaderComponent={
-          <Text className="px-4 py-3 text-sm text-muted-foreground" numberOfLines={2}>
+          <Text
+            className="px-4 py-3 text-sm text-muted-foreground"
+            numberOfLines={2}
+          >
             To:{" "}
             <Text className="font-medium text-foreground">
               {selectedNames.join(", ")}
@@ -114,13 +111,16 @@ export default function NewMessageScreen() {
         data={visibleMembers}
         keyExtractor={(member) => member.id}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         renderItem={({ item }) => (
           <Pressable
             className="flex-row items-center gap-3 px-4 py-2.5 active:bg-accent"
             onPress={() => toggleMember(item.id)}
           >
             <Avatar name={item.name} imageUrl={item.imageUrl} size={32} />
-            <Text className="flex-1 text-base text-foreground">{item.name}</Text>
+            <Text className="flex-1 text-base text-foreground">
+              {item.name}
+            </Text>
             {selectedIds.includes(item.id) && (
               <CheckIcon size={18} className="text-primary" />
             )}
@@ -128,11 +128,13 @@ export default function NewMessageScreen() {
         )}
       />
       {selectedIds.length > 0 && (
-        <MessageComposer
-          placeholder={`Message ${selectedNames.join(", ")}`}
-          onSend={sendMessage.mutateAsync}
-        />
+        <ComposerDock>
+          <MessageComposer
+            placeholder={`Message ${selectedNames.join(", ")}`}
+            onSend={sendMessage.mutateAsync}
+          />
+        </ComposerDock>
       )}
-    </KeyboardAvoidingView>
+    </View>
   )
 }
