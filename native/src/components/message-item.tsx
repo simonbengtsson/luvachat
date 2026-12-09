@@ -1,20 +1,32 @@
+import { Avatar } from "@/components/avatar"
 import type { EnrichedMessage, Member } from "@/data/types"
 import { getCredentials } from "@/lib/auth"
+import { formatTime } from "@/lib/format"
 import { Image } from "expo-image"
-import { Text, View } from "react-native"
+import { Pressable, Text, View } from "react-native"
 
 type MessageItemProps = {
   message: EnrichedMessage
   author: Member | undefined
   // Consecutive messages from the same author are grouped without a header
   showHeader: boolean
+  onPressThread?: () => void
 }
 
-export function MessageItem({ message, author, showHeader }: MessageItemProps) {
+export function MessageItem({
+  message,
+  author,
+  showHeader,
+  onPressThread,
+}: MessageItemProps) {
   const name = author?.name ?? message.userId
 
   return (
-    <View className={showHeader ? "flex-row gap-3 px-4 pt-3" : "flex-row gap-3 px-4"}>
+    <View
+      className={
+        showHeader ? "flex-row gap-3 px-4 pt-3" : "flex-row gap-3 px-4"
+      }
+    >
       <View className="w-9">
         {showHeader && <Avatar name={name} imageUrl={author?.imageUrl} />}
       </View>
@@ -42,7 +54,10 @@ export function MessageItem({ message, author, showHeader }: MessageItemProps) {
               contentFit="cover"
             />
           ) : (
-            <Text key={attachment.id} className="mt-1 text-sm text-muted-foreground">
+            <Text
+              key={attachment.id}
+              className="mt-1 text-sm text-muted-foreground"
+            >
               📎 {attachment.fileName}
             </Text>
           ),
@@ -59,33 +74,23 @@ export function MessageItem({ message, author, showHeader }: MessageItemProps) {
                 }
               >
                 <Text className="text-sm">{reaction.emoji}</Text>
-                <Text className="text-sm text-muted-foreground">{reaction.count}</Text>
+                <Text className="text-sm text-muted-foreground">
+                  {reaction.count}
+                </Text>
               </View>
             ))}
           </View>
         )}
-        {message.threadReplyCount > 0 && (
-          <Text className="mt-1 text-sm font-medium text-primary">
-            {message.threadReplyCount}{" "}
-            {message.threadReplyCount === 1 ? "reply" : "replies"}
-          </Text>
+        {onPressThread && message.threadReplyCount > 0 && (
+          <Pressable onPress={onPressThread} className="mt-1 self-start">
+            <Text className="text-sm font-medium text-primary">
+              {message.threadReplyCount}{" "}
+              {message.threadReplyCount === 1 ? "reply" : "replies"}
+              {message.threadIsUnread ? " •" : ""}
+            </Text>
+          </Pressable>
         )}
       </View>
-    </View>
-  )
-}
-
-function Avatar({ name, imageUrl }: { name: string; imageUrl?: string | null }) {
-  if (imageUrl) {
-    return (
-      <Image source={{ uri: imageUrl }} style={{ width: 36, height: 36, borderRadius: 8 }} />
-    )
-  }
-  return (
-    <View className="size-9 items-center justify-center rounded-lg bg-muted">
-      <Text className="font-medium text-muted-foreground">
-        {name.slice(0, 1).toUpperCase()}
-      </Text>
     </View>
   )
 }
@@ -93,11 +98,4 @@ function Avatar({ name, imageUrl }: { name: string; imageUrl?: string | null }) 
 function getAssetUrl(storageKey: string) {
   const path = storageKey.split("/").map(encodeURIComponent).join("/")
   return new URL(`/assets/${path}`, getCredentials()!.serverUrl).toString()
-}
-
-function formatTime(createdAt: string) {
-  return new Date(createdAt).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  })
 }

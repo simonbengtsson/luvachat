@@ -10,3 +10,4 @@ export type {
 } from "../../../src/core/models"
 export type { Member } from "../../../src/core/luvabase"
 export type { ServerEvent } from "../../../src/core/sync-events"
+export type { AppErrorView } from "../../../src/core/appError"

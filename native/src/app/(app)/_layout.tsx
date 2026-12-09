@@ -1,15 +1,80 @@
+import { AppSidebar } from "@/components/app-sidebar"
+import { DemoBanner } from "@/components/demo-banner"
+import { SetupError } from "@/components/setup-error"
 import { initializeSyncConnection } from "@/data/sync"
-import { Stack } from "expo-router"
+import { useIsWideLayout } from "@/lib/layout"
+import { orpcClient } from "@/lib/orpc"
+import { useQuery } from "@tanstack/react-query"
+import { Slot, Stack } from "expo-router"
 import { useEffect } from "react"
+import { View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-// Screens for a signed-in user. Keeps the realtime sync connection open.
+// Keeps the sidebar (start page) underneath any page on mobile, so back
+// always leads to it
+export const unstable_settings = { initialRouteName: "index" }
+
+// Screens for a signed-in user
 export default function AppLayout() {
-  useEffect(() => initializeSyncConnection(), [])
+  const { data } = useQuery({
+    queryKey: ["sidebar-session"],
+    queryFn: () => orpcClient.getSidebarSession(),
+  })
+
+  if (data?.setupError) {
+    return <SetupError error={data.setupError} />
+  }
 
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: "Luvachat" }} />
-      <Stack.Screen name="c/[conversationId]" options={{ title: "" }} />
+    <View className="flex-1">
+      {data?.deploymentMode === "demo" && data.session && (
+        <DemoBanner currentUserId={data.session.id} />
+      )}
+      <SignedInLayout />
+    </View>
+  )
+}
+
+// Sidebar next to the page on wide screens, a stack starting at the sidebar
+// on mobile. Keeps the realtime sync connection open while mounted.
+function SignedInLayout() {
+  const isWide = useIsWideLayout()
+  const insets = useSafeAreaInsets()
+
+  useEffect(() => initializeSyncConnection(), [])
+
+  if (isWide) {
+    return (
+      <View
+        className="flex-1 flex-row bg-background"
+        style={{ paddingTop: insets.top }}
+      >
+        <AppSidebar variant="sidebar" />
+        <View className="flex-1">
+          <Slot />
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
+      <Stack.Screen
+        name="index"
+        options={{ title: "Luvachat", headerLargeTitle: true }}
+      />
+      <Stack.Screen name="threads" options={{ title: "Threads" }} />
+      <Stack.Screen name="activity" options={{ title: "Activity" }} />
+      <Stack.Screen name="search" options={{ title: "Search" }} />
+      <Stack.Screen name="c/[conversationId]/index" options={{ title: "" }} />
+      <Stack.Screen
+        name="c/[conversationId]/thread/[messageId]"
+        options={{ title: "Thread" }}
+      />
+      <Stack.Screen
+        name="new"
+        options={{ title: "New message", presentation: "modal" }}
+      />
     </Stack>
   )
 }

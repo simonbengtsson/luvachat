@@ -1,5 +1,6 @@
 import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query"
 import { orpcClient } from "@/lib/orpc"
+import { useMembersById, useSession } from "./members"
 import type { EnrichedConversation, Member } from "./types"
 
 export const conversationsQueryKey = ["conversations"] as const
@@ -77,4 +78,18 @@ export function getConversationDisplayName(
   }
 
   return conversation.name ?? conversation.id
+}
+
+// Returns a function giving a conversation's title, e.g. "# general" or a name
+export function useConversationTitle() {
+  const { data: conversations } = useConversations()
+  const { data: session } = useSession()
+  const membersById = useMembersById()
+
+  return (conversationId: string) => {
+    const conversation = conversations?.find((item) => item.id === conversationId)
+    if (!conversation || !session) return ""
+    const name = getConversationDisplayName(conversation, session.id, membersById)
+    return conversation.type === "channel" ? `# ${name}` : name
+  }
 }

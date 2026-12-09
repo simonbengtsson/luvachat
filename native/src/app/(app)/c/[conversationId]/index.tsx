@@ -1,33 +1,28 @@
 import { MessageComposer } from "@/components/message-composer"
-import { MessageItem } from "@/components/message-item"
+import { ScreenHeader } from "@/components/screen-header"
+import { MessageList } from "@/components/message-list"
 import {
   conversationQueryOptions,
   conversationsQueryOptions,
-  getConversationDisplayName,
+  useConversationTitle,
 } from "@/data/conversations"
-import { useMembersById, useSession } from "@/data/members"
 import { messagesInfiniteQueryOptions } from "@/data/messages"
 import { queryClient } from "@/data/queryClient"
-import {
-  applyMessageCreatedToCache,
-  markConversationViewedInCache,
-} from "@/data/realtimeCache"
+import { applyMessageCreatedToCache } from "@/data/realtimeCache"
+import { markConversationViewed } from "@/data/viewed"
 import { orpcClient } from "@/lib/orpc"
-import { LegendList } from "@legendapp/list/react-native"
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams } from "expo-router"
+import { useIsWideLayout } from "@/lib/layout"
+import { router, useLocalSearchParams } from "expo-router"
 import { useHeaderHeight } from "expo-router/react-navigation"
 import { useEffect } from "react"
 import { KeyboardAvoidingView, Platform } from "react-native"
 
-// Messages within this window from the same author are grouped together
-const GROUP_WINDOW_MS = 5 * 60 * 1000
-
 export default function ConversationScreen() {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>()
   const headerHeight = useHeaderHeight()
-  const { data: session } = useSession()
-  const membersById = useMembersById()
+  const isWide = useIsWideLayout()
+  const title = useConversationTitle()(conversationId)
 
   const { data: conversation } = useQuery({
     ...conversationQueryOptions(conversationId),
@@ -62,55 +57,29 @@ export default function ConversationScreen() {
     ) {
       return
     }
-    markConversationViewedInCache(
-      queryClient,
-      conversationId,
-      latestMessage.createdAt,
-    )
-    void orpcClient.markConversationViewed({ conversationId })
+    void markConversationViewed(conversationId, latestMessage.createdAt)
   }, [conversationId, conversation, latestMessage])
-
-  const name =
-    conversation && session
-      ? getConversationDisplayName(conversation, session.id, membersById)
-      : ""
-  const title = conversation?.type === "channel" ? `# ${name}` : name
 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-background"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={headerHeight}
+      keyboardVerticalOffset={isWide ? 0 : headerHeight}
     >
-      <Stack.Screen options={{ title }} />
-      <LegendList
-        data={messages}
-        keyExtractor={(message) => message.id}
-        estimatedItemSize={60}
-        alignItemsAtEnd
-        initialScrollAtEnd
-        maintainScrollAtEnd
-        maintainVisibleContentPosition
+      <ScreenHeader title={title} />
+      <MessageList
+        messages={messages}
         onStartReached={() => {
           if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) {
             void messagesQuery.fetchNextPage()
           }
         }}
-        renderItem={({ item, index }) => {
-          const previous = messages[index - 1]
-          const showHeader =
-            !previous ||
-            previous.userId !== item.userId ||
-            Date.parse(item.createdAt) - Date.parse(previous.createdAt) >
-              GROUP_WINDOW_MS
-          return (
-            <MessageItem
-              message={item}
-              author={membersById.get(item.userId)}
-              showHeader={showHeader}
-            />
-          )
-        }}
+        onPressThread={(message) =>
+          router.push({
+            pathname: "/c/[conversationId]/thread/[messageId]",
+            params: { conversationId, messageId: message.id },
+          })
+        }
       />
       <MessageComposer
         placeholder={title ? `Message ${title}` : "Message"}
