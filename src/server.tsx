@@ -1,5 +1,4 @@
 import { ORPCError } from "@orpc/server"
-import handler from "@tanstack/react-start/server-entry"
 import { NATIVE_AUTH_REDIRECT_PREFIX } from "./core/authTokens"
 import {
   createInternalErrorHtmlResponse,
@@ -62,7 +61,16 @@ async function handleRequest(request: Request, env: Env) {
       return Response.redirect(redirectUrl.toString(), 302)
     }
 
-    return await handler.fetch(requestWithId)
+    // Message attachments in R2
+    if (url.pathname.startsWith("/assets/")) {
+      return await serveAsset(
+        env,
+        decodeURIComponent(url.pathname.slice("/assets/".length)),
+        requestWithId.method,
+      )
+    }
+
+    return new Response("Not Found", { status: 404 })
   } catch (error) {
     if (error instanceof ORPCError && error.status === 401) {
       return new Response("Unauthorized", { status: 401 })
@@ -80,4 +88,20 @@ async function handleRequest(request: Request, env: Env) {
 
     return createInternalErrorResponse(requestId)
   }
+}
+
+async function serveAsset(env: Env, key: string, method: string) {
+  if (method !== "GET" && method !== "HEAD") {
+    return new Response("Method Not Allowed", { status: 405 })
+  }
+  const object = await env.MAIN_BUCKET.get(key)
+  if (!object) {
+    return new Response("Not Found", { status: 404 })
+  }
+
+  const headers = new Headers()
+  object.writeHttpMetadata(headers)
+  headers.set("etag", object.httpEtag)
+  headers.set("content-length", String(object.size))
+  return new Response(method === "GET" ? object.body : null, { headers })
 }

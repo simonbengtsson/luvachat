@@ -21,11 +21,17 @@ Another option is to [Deploy on Cloudflare](https://deploy.workers.cloudflare.co
 
 If you deploy Luvachat to Cloudflare without setting up Cloudflare Access or run it locally it will run in a demo mode with some sample members.
 
-Run the app in demo mode locally with:
+Run it in demo mode locally with the worker and the Expo app (iOS, Android and web) in two terminals:
 
 ```bash
 bun install
 bun run dev
+```
+
+```bash
+cd native
+bun install
+bun run web # or bun run ios / bun run android
 ```
 
 ### Cloudflare
@@ -63,11 +69,11 @@ To send push notifications to the iOS app, create an APNs auth key in the Apple 
 
 ## Stack
 
-Luvachat is built as a TanStack Start app with a real-time sync and persistence layer on Cloudflare Durable Objects.
+Luvachat is an Expo app (iOS, Android and web) with a real-time sync and persistence layer on Cloudflare Durable Objects.
 
 - Server: Cloudflare Durable Objects, Worker, R2, ORPC, Drizzle
-- Client: React, Shadcn, TanStack Router, TanStack Query, Tailwind
-- Rich text editing with [Tiptap](https://tiptap.dev)
+- App: Expo, React Native, Expo Router, TanStack Query, NativeWind
+- Rich text editing with [react-native-enriched-html](https://github.com/software-mansion/react-native-enriched-html)
 
 ## Contributions
 
