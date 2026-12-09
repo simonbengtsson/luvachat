@@ -4,11 +4,7 @@ dist
 dist-ssr
 *.local
 .env
-.nitro
-.tanstack
 .wrangler
-.output
-.vinxi
 __unconfig*
 todos.json
 
@@ -18,3 +14,23 @@ todos.json
 
 app.luva
 luvadist
+
+# Expo
+.expo/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+
+# Generated native projects (Continuous Native Generation)
+/ios
+/android
+
+# Signing keys
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+/.tanstack

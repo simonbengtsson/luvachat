@@ -1260,6 +1260,7 @@ export async function toggleReactionForMessage(
 
   await broadcastConversationEvent(context, message.conversationId, {
     type: "messageUpdated",
+    actorUserId: context.userId,
     message: updatedMessage,
   })
 

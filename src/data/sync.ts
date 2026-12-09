@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react"
 import { AppState } from "react-native"
 import { activityQueryKey } from "./activity"
 import { conversationsQueryKey } from "./conversations"
+import { sessionQueryKey } from "./members"
 import { queryClient } from "./queryClient"
 import {
   applyMessageCreatedToCache,
@@ -11,10 +12,7 @@ import {
 import type { ServerEvent } from "./types"
 
 export type SyncConnectionStatus =
-  | "disconnected"
-  | "connecting"
-  | "connected"
-  | "reconnecting"
+  "disconnected" | "connecting" | "connected" | "reconnecting"
 
 const RECONNECT_DELAY_MS = 3_000
 
@@ -58,10 +56,13 @@ export function initializeSyncConnection(): () => void {
 }
 
 export function useSyncConnectionStatus() {
-  return useSyncExternalStore((listener) => {
-    statusListeners.add(listener)
-    return () => statusListeners.delete(listener)
-  }, () => status)
+  return useSyncExternalStore(
+    (listener) => {
+      statusListeners.add(listener)
+      return () => statusListeners.delete(listener)
+    },
+    () => status,
+  )
 }
 
 function connectSocket() {
@@ -115,7 +116,14 @@ function handleServerEvent(event: ServerEvent) {
   } else if (event.type === "messageCreated") {
     applyMessageCreatedToCache(queryClient, event.message)
   } else if (event.type === "messageUpdated") {
-    applyMessageUpdatedToCache(queryClient, event.message)
+    const currentUserId = queryClient.getQueryData<{ id: string }>(
+      sessionQueryKey,
+    )?.id
+    applyMessageUpdatedToCache(
+      queryClient,
+      event.message,
+      event.actorUserId !== currentUserId,
+    )
     void queryClient.invalidateQueries({ queryKey: activityQueryKey })
   }
 }

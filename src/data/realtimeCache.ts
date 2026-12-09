@@ -1,8 +1,5 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query"
-import {
-  conversationQueryKey,
-  conversationsQueryKey,
-} from "./conversations"
+import { conversationQueryKey, conversationsQueryKey } from "./conversations"
 import {
   conversationMessagesQueryKey,
   messagesQueryKey,
@@ -35,10 +32,26 @@ export function applyMessageCreatedToCache(
   }
 }
 
+// Pass keepOwnReactions for someone else's change: the server computed
+// reactedByCurrentUser for them, and their change can't affect ours
 export function applyMessageUpdatedToCache(
   queryClient: QueryClient,
   message: EnrichedMessage,
+  keepOwnReactions = false,
 ): void {
+  const update = (existingMessage: EnrichedMessage) =>
+    keepOwnReactions
+      ? {
+          ...message,
+          reactions: message.reactions.map((reaction) => ({
+            ...reaction,
+            reactedByCurrentUser:
+              existingMessage.reactions.find((r) => r.emoji === reaction.emoji)
+                ?.reactedByCurrentUser ?? false,
+          })),
+        }
+      : message
+
   queryClient.setQueryData<MessagesInfiniteData>(
     messagesQueryKey(message.conversationId),
     (existing) =>
@@ -48,7 +61,9 @@ export function applyMessageUpdatedToCache(
             pages: existing.pages.map((page) => ({
               ...page,
               messages: page.messages.map((existingMessage) =>
-                existingMessage.id === message.id ? message : existingMessage,
+                existingMessage.id === message.id
+                  ? update(existingMessage)
+                  : existingMessage,
               ),
             })),
           }
@@ -62,7 +77,9 @@ export function applyMessageUpdatedToCache(
     ),
     (existing) =>
       existing?.map((existingMessage) =>
-        existingMessage.id === message.id ? message : existingMessage,
+        existingMessage.id === message.id
+          ? update(existingMessage)
+          : existingMessage,
       ) ?? existing,
   )
 

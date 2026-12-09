@@ -7,7 +7,7 @@ export type {
   MessageSearchResult,
   ThreadOverviewItem,
   ThreadPage,
-} from "../../../src/core/models"
-export type { Member } from "../../../src/core/luvabase"
-export type { ServerEvent } from "../../../src/core/sync-events"
-export type { AppErrorView } from "../../../src/core/appError"
+} from "@/core/models"
+export type { Member } from "@/core/luvabase"
+export type { ServerEvent } from "@/core/sync-events"
+export type { AppErrorView } from "@/core/appError"

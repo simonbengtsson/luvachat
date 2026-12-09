@@ -9,7 +9,7 @@ export type ApnsSecrets = {
   APNS_PRIVATE_KEY?: string
 }
 
-// Bundle identifier of the native app (native/app.json)
+// Bundle identifier of the native app (app.json)
 const APNS_TOPIC = "com.luvabase.luvachat"
 
 export type ApnsPayload = {

@@ -22,12 +22,15 @@ export function MessageRow({
   threadRootId,
   membersById,
   onPressThread,
+  onLongPress,
 }: {
   messages: EnrichedMessage[]
   index: number
   threadRootId?: string
   membersById: Map<string, Member>
   onPressThread?: (message: EnrichedMessage) => void
+  // Opens the reactions sheet on mobile
+  onLongPress?: (message: EnrichedMessage) => void
 }) {
   const item = messages[index]!
   const previous = messages[index - 1]
@@ -35,7 +38,8 @@ export function MessageRow({
     !previous ||
     previous.id === threadRootId ||
     previous.userId !== item.userId ||
-    Date.parse(item.createdAt) - Date.parse(previous.createdAt) > GROUP_WINDOW_MS
+    Date.parse(item.createdAt) - Date.parse(previous.createdAt) >
+      GROUP_WINDOW_MS
   const isThreadRoot = item.id === threadRootId
 
   return (
@@ -44,6 +48,7 @@ export function MessageRow({
         message={item}
         author={membersById.get(item.userId)}
         showHeader={showHeader}
+        onLongPress={onLongPress && (() => onLongPress(item))}
         onPressThread={
           onPressThread && !isThreadRoot ? () => onPressThread(item) : undefined
         }

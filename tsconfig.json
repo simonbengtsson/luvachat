@@ -1,28 +1,18 @@
 {
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": [
-      "ES2022"
-    ],
-    "module": "es2022",
     "strict": true,
-    "moduleResolution": "bundler",
-    "verbatimModuleSyntax": true,
-    "allowImportingTsExtensions": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
-    },
-    "types": [
-      "node",
-      "vite/client"
-    ],
-    "noEmit": true,
-    "skipLibCheck": true
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"]
+    }
   },
-  "exclude": [
-    "native",
-    "node_modules"
-  ]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts",
+    "nativewind-env.d.ts"
+  ],
+  "exclude": ["node_modules", "ios", "android", "dist"]
 }

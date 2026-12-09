@@ -1,4 +1,4 @@
-import type { AppRpcClient } from "../../../src/core/orpcFunctions"
+import type { AppRpcClient } from "@/core/orpcFunctions"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { queryClient } from "@/data/queryClient"

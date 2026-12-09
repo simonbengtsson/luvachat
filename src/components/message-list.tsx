@@ -1,11 +1,13 @@
+import { MessageActions } from "@/components/message-actions"
 import { MessageRow, type MessageListProps } from "@/components/message-row"
+import type { EnrichedMessage } from "@/data/types"
 import { useMembersById } from "@/data/members"
-import { automaticContentInset } from "@/lib/layout"
 import {
   KeyboardAwareLegendList,
   useKeyboardChatComposerInset,
 } from "@legendapp/list/keyboard"
-import { useRef, type ComponentRef } from "react"
+import { useRef, useState, type ComponentRef } from "react"
+import { useHeaderHeight } from "expo-router/react-navigation"
 import { Platform, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -21,17 +23,29 @@ export function MessageList({
   composer,
 }: MessageListProps) {
   const membersById = useMembersById()
+  // Long-pressed message, whose reactions sheet is open
+  const [actionMessage, setActionMessage] = useState<EnrichedMessage | null>(
+    null,
+  )
   const insets = useSafeAreaInsets()
   const listRef = useRef(null)
   const composerRef = useRef<ComponentRef<typeof View>>(null)
+  // Seeded with the composer's usual height (input, format bar, padding) so
+  // the first scroll to the end clears it before it's measured
   const { contentInsetEndAdjustment, onComposerLayout } =
-    useKeyboardChatComposerInset(listRef, composerRef)
-  // iOS already insets the list by the bottom safe area (automatic content
-  // inset), so only the composer itself counts there
-  const isSafeAreaInset = Platform.OS === "ios"
+    useKeyboardChatComposerInset(listRef, composerRef, 96 + insets.bottom + 8)
+  const headerHeight = useHeaderHeight()
 
   return (
-    <View className="flex-1">
+    // The list doesn't use the automatic content inset (see AGENTS.md): it
+    // adds the header and safe area on top of the space the keyboard-aware list
+    // reserves, giving extra scroll room and hiding the last message. So start
+    // below the header (iOS screens extend under it, 0 on wide screens) and
+    // reserve the composer's full height at the end.
+    <View
+      className="flex-1"
+      style={{ paddingTop: Platform.OS === "ios" ? headerHeight : 0 }}
+    >
       <KeyboardAwareLegendList
         ref={listRef}
         data={messages}
@@ -39,7 +53,7 @@ export function MessageList({
         estimatedItemSize={60}
         style={{ flex: 1 }}
         recycleItems={false}
-        {...automaticContentInset}
+        contentInsetAdjustmentBehavior="never"
         contentInsetEndAdjustment={contentInsetEndAdjustment}
         // The safe area below the composer is covered by the keyboard
         keyboardOffset={insets.bottom}
@@ -56,6 +70,7 @@ export function MessageList({
             threadRootId={threadRootId}
             membersById={membersById}
             onPressThread={onPressThread}
+            onLongPress={setActionMessage}
           />
         )}
       />
@@ -64,20 +79,18 @@ export function MessageList({
         offset={{ opened: insets.bottom }}
       >
         <View
-          ref={isSafeAreaInset ? undefined : composerRef}
-          onLayout={isSafeAreaInset ? undefined : onComposerLayout}
+          ref={composerRef}
+          onLayout={onComposerLayout}
           className="bg-background"
+          style={{ paddingBottom: insets.bottom + 8 }}
         >
-          <View
-            ref={isSafeAreaInset ? composerRef : undefined}
-            onLayout={isSafeAreaInset ? onComposerLayout : undefined}
-            className="pb-2"
-          >
-            {composer}
-          </View>
-          <View style={{ height: insets.bottom }} />
+          {composer}
         </View>
       </KeyboardStickyView>
+      <MessageActions
+        message={actionMessage}
+        onClose={() => setActionMessage(null)}
+      />
     </View>
   )
 }

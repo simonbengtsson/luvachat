@@ -29,8 +29,6 @@ bun run dev
 ```
 
 ```bash
-cd native
-bun install
 bun run web # or bun run ios / bun run android
 ```
 

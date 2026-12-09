@@ -5,7 +5,12 @@ import { formatTime } from "@/lib/format"
 import { Image } from "expo-image"
 import { useEnrichedHtmlStyle } from "@/lib/enriched-html-style"
 import { useThemeColors } from "@/lib/theme"
-import { Linking, Pressable, Text, View } from "react-native"
+import { ReactionHoverButton } from "@/components/reaction-hover-button"
+import { useToggleReaction } from "@/data/reactions"
+import { cn } from "@/lib/utils"
+import { useState } from "react"
+import * as Haptics from "expo-haptics"
+import { Linking, Platform, Pressable, Text, View } from "react-native"
 import { EnrichedText } from "react-native-enriched-html"
 
 type MessageItemProps = {
@@ -14,6 +19,8 @@ type MessageItemProps = {
   // Consecutive messages from the same author are grouped without a header
   showHeader: boolean
   onPressThread?: () => void
+  // Opens the reactions sheet (mobile, web uses a hover button)
+  onLongPress?: () => void
 }
 
 export function MessageItem({
@@ -21,15 +28,42 @@ export function MessageItem({
   author,
   showHeader,
   onPressThread,
+  onLongPress,
 }: MessageItemProps) {
   const name = author?.name ?? message.userId
+  const toggleReaction = useToggleReaction()
+  const isWeb = Platform.OS === "web"
+  const [isHovered, setIsHovered] = useState(false)
+  const [isReactionsOpen, setIsReactionsOpen] = useState(false)
 
   return (
-    <View
-      className={
-        showHeader ? "flex-row gap-3 px-4 pt-3" : "flex-row gap-3 px-4"
+    <Pressable
+      onLongPress={
+        isWeb
+          ? undefined
+          : () => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+              onLongPress?.()
+            }
       }
+      onHoverIn={() => setIsHovered(true)}
+      onHoverOut={() => setIsHovered(false)}
+      className={cn(
+        "flex-row gap-3 px-4",
+        showHeader && "pt-3",
+        isWeb
+          ? (isHovered || isReactionsOpen) && "bg-accent/50"
+          : "active:bg-accent/50",
+      )}
     >
+      {isWeb && (isHovered || isReactionsOpen) && (
+        <View className="absolute -top-3 right-4 z-10">
+          <ReactionHoverButton
+            message={message}
+            onOpenChange={setIsReactionsOpen}
+          />
+        </View>
+      )}
       <View className="w-9">
         {showHeader && <Avatar name={name} imageUrl={author?.imageUrl} />}
       </View>
@@ -48,7 +82,10 @@ export function MessageItem({
         ) : (
           // Older messages (and the web editor's) show as plain text
           message.content.length > 0 && (
-            <Text selectable className="text-base leading-snug text-foreground">
+            <Text
+              selectable={Platform.OS === "web"}
+              className="text-base leading-snug text-foreground"
+            >
               {message.content}
             </Text>
           )
@@ -73,19 +110,27 @@ export function MessageItem({
         {message.reactions.length > 0 && (
           <View className="mt-1 flex-row flex-wrap gap-1">
             {message.reactions.map((reaction) => (
-              <View
+              <Pressable
                 key={reaction.emoji}
+                accessibilityLabel={`${reaction.emoji} ${reaction.count}`}
+                accessibilityState={{ selected: reaction.reactedByCurrentUser }}
+                onPress={() =>
+                  toggleReaction.mutate({
+                    messageId: message.id,
+                    emoji: reaction.emoji,
+                  })
+                }
                 className={
                   reaction.reactedByCurrentUser
                     ? "flex-row gap-1 rounded-full border border-primary bg-accent px-2 py-0.5"
-                    : "flex-row gap-1 rounded-full border border-border px-2 py-0.5"
+                    : "flex-row gap-1 rounded-full border border-border px-2 py-0.5 active:bg-accent"
                 }
               >
                 <Text className="text-sm">{reaction.emoji}</Text>
                 <Text className="text-sm text-muted-foreground">
                   {reaction.count}
                 </Text>
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
@@ -99,7 +144,7 @@ export function MessageItem({
           </Pressable>
         )}
       </View>
-    </View>
+    </Pressable>
   )
 }
 
@@ -114,7 +159,8 @@ function MessageHtml({ html }: { html: string }) {
 
   return (
     <EnrichedText
-      selectable
+      // On mobile, long-press opens the reactions sheet (with Copy text)
+      selectable={Platform.OS === "web"}
       style={{ fontSize: 16, lineHeight: 21, color: colors.foreground }}
       htmlStyle={htmlStyle}
       onLinkPress={({ url }) => Linking.openURL(url)}
