@@ -163,6 +163,7 @@ export function page(title: string, body: string) {
     `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} · Luvachat</title>
+    <link rel="icon" href="/favicon.png">
     <style>
       body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
       table { border-collapse: collapse; width: 100%; }
