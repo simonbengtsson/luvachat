@@ -11,6 +11,7 @@ import { useHasUnreadThreads } from "@/data/threads"
 import type { EnrichedConversation } from "@/data/types"
 import { iconWithClassName } from "@/lib/icons"
 import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
+import { getCredentials } from "@/lib/auth"
 import { orpcClient, signOut } from "@/lib/orpc"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -273,17 +274,22 @@ function UserBadge() {
           </Text>
           <Text numberOfLines={1} className="text-xs text-muted-foreground">
             {syncStatus === "connected"
-              ? (sidebar?.workspaceName ?? "Online")
+              ? (sidebar?.workspaceName ??
+                new URL(getCredentials()!.serverUrl).host)
               : syncStatus === "reconnecting"
                 ? "Reconnecting…"
                 : "Connecting…"}
           </Text>
         </View>
       </Pressable>
-      {/* Web sign out is handled by the web auth provider */}
-      {Platform.OS !== "web" && (
+      {/* Web signs out of the web auth provider (Cloudflare Access) */}
+      {(Platform.OS !== "web" || sidebar?.logoutUrl) && (
         <Pressable
           onPress={async () => {
+            if (Platform.OS === "web") {
+              window.location.href = sidebar!.logoutUrl!
+              return
+            }
             await unregisterPushNotifications().catch(() => {})
             await signOut()
           }}
