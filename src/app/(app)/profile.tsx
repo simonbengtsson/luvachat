@@ -12,6 +12,7 @@ import * as WebBrowser from "expo-web-browser"
 import { useState } from "react"
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -111,12 +112,13 @@ export default function ProfileScreen() {
               Workspace
             </Text>
             <Pressable
+              // An auth session like signing in, so it shares that
+              // luvachat.app session (openBrowserAsync has its own cookies
+              // on iOS), and a new tab on web
               onPress={() =>
-                // A new tab on web (openBrowserAsync opens a popup window
-                // there), the in-app browser on native
                 Platform.OS === "web"
-                  ? window.open(sidebar.manageUrl!, "_blank", "noopener")
-                  : WebBrowser.openBrowserAsync(sidebar.manageUrl!)
+                  ? Linking.openURL(sidebar.manageUrl!)
+                  : WebBrowser.openAuthSessionAsync(sidebar.manageUrl!)
               }
               className="items-center rounded-lg border border-input py-3 active:bg-accent"
             >

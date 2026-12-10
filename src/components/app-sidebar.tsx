@@ -11,7 +11,8 @@ import { useHasUnreadThreads } from "@/data/threads"
 import type { EnrichedConversation } from "@/data/types"
 import { iconWithClassName } from "@/lib/icons"
 import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
-import { signOut } from "@/lib/orpc"
+import { orpcClient, signOut } from "@/lib/orpc"
+import { useQuery } from "@tanstack/react-query"
 import {
   unregisterPushNotifications,
   useNotificationPermission,
@@ -46,14 +47,7 @@ for (const icon of [
 
 // Navigation, channels and direct messages. The start page on mobile
 // ("page", titled by the stack header) and a fixed sidebar on wide screens.
-export function AppSidebar({
-  variant,
-  title,
-}: {
-  variant: "page" | "sidebar"
-  // Shown on wide screens (the stack header has it on mobile)
-  title?: string
-}) {
+export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const { data: conversations = [] } = useConversations()
@@ -129,11 +123,8 @@ export function AppSidebar({
       >
         {variant === "sidebar" && (
           <View className="flex-row items-center justify-between px-2 pt-2">
-            <Text
-              numberOfLines={1}
-              className="shrink text-xl font-bold text-sidebar-foreground"
-            >
-              {title}
+            <Text className="text-xl font-bold text-sidebar-foreground">
+              Luvachat
             </Text>
             <NewMessageButton />
           </View>
@@ -254,6 +245,11 @@ function UserBadge() {
   const { data: session } = useSession()
   const syncStatus = useSyncConnectionStatus()
   const insets = useSafeAreaInsets()
+  // Loaded by the app layout
+  const { data: sidebar } = useQuery({
+    queryKey: ["sidebar-session"],
+    queryFn: () => orpcClient.getSidebarSession(),
+  })
 
   if (!session) return null
 
@@ -277,7 +273,7 @@ function UserBadge() {
           </Text>
           <Text numberOfLines={1} className="text-xs text-muted-foreground">
             {syncStatus === "connected"
-              ? "Online"
+              ? (sidebar?.workspaceName ?? "Online")
               : syncStatus === "reconnecting"
                 ? "Reconnecting…"
                 : "Connecting…"}
