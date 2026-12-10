@@ -1,11 +1,10 @@
 # Luvachat
 
-<a target="_blank" href="https://luvabase.com/apps/luvachat/install"><img src="https://luvabase.com/deploy.svg" alt="Deploy to Luvabase"/></a>
-<a target="_blank" href="https://deploy.workers.cloudflare.com/?url=https://github.com/simonbengtsson/luvachat"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
+<a target="_blank" href="https://luvachat.app/workspaces"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
 
 🌎 Team messaging with channels, DMs, threads, and search.<br>
 💬 Rich text messages, emoji reactions, file attachments, and push notifications.<br>
-❤️ Open source and self-hostable on Luvabase and Cloudflare.<br>
+❤️ Open source and self-hostable on Cloudflare.<br>
 
 ![Screenshot](./screenshot.png)
 
@@ -16,8 +15,6 @@ Luvachat is your self-hostable team chat app. Think Slack, but smaller and built
 ## Getting started
 
 The easiest way to run Luvachat on your own Cloudflare account is [luvachat.app](https://luvachat.app/workspaces): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
-
-You can also [install it on Luvabase](https://luvabase.com/apps/luvachat/install), where authentication and workspace members are managed for you.
 
 Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android with "Set up with Cloudflare" or by entering that URL.
 
