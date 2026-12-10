@@ -142,7 +142,7 @@ export async function getMembers(
     deploymentMode === "luvabase"
       ? await getRuntimeMembers(env!)
       : deploymentMode === "cloudflare"
-        ? getCloudflareAccessMembers(env!)
+        ? await getCloudflareAccessMembers(env!)
         : Object.values(members)
 
   return workspaceMembers.filter((member): member is Member =>

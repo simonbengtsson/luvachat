@@ -1,6 +1,8 @@
 import type { DevicePushTokenRecord } from "./schema"
 
-// Optional secrets: sending to iOS is skipped until they're set
+// Optional secrets for sending directly to APNs. Self-hosted workspaces don't
+// have them (only the app's publisher can sign pushes for the published app),
+// so they relay through the Luvachat hub (src/hub) instead.
 export type ApnsSecrets = {
   // APNs auth key from the Apple Developer portal (Keys → Apple Push Notifications service)
   APNS_KEY_ID?: string
@@ -24,11 +26,47 @@ export type ApnsPayload = {
 // "disabled" means the token is no longer valid (the app was uninstalled)
 export type ApnsSendStatus = "sent" | "disabled" | "failed" | "skipped"
 
+// The global Luvachat worker (src/hub). LUVACHAT_HUB_URL overrides it, e.g.
+// for a fork that publishes its own app.
+const DEFAULT_HUB_URL = "https://luvachat.app"
+
+export type ApnsEnv = ApnsSecrets & { LUVACHAT_HUB_URL?: string }
+
+type ApnsToken = Pick<DevicePushTokenRecord, "token" | "environment">
+
+// Sends directly when the APNs secrets are set, otherwise through the hub
+export async function deliverApnsNotification(
+  env: ApnsEnv,
+  token: ApnsToken,
+  payload: ApnsPayload,
+): Promise<ApnsSendStatus> {
+  if (env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_PRIVATE_KEY) {
+    return sendApnsNotification(env, token, payload)
+  }
+
+  const response = await fetch(
+    new URL("/push/apns", env.LUVACHAT_HUB_URL ?? DEFAULT_HUB_URL),
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, payload }),
+    },
+  )
+  if (!response.ok) {
+    console.error("[push] Hub rejected notification", {
+      status: response.status,
+    })
+    return "failed"
+  }
+  const { status } = (await response.json()) as { status: ApnsSendStatus }
+  return status
+}
+
 let cachedJwt: { value: string; createdAt: number } | null = null
 
 export async function sendApnsNotification(
   secrets: ApnsSecrets,
-  token: Pick<DevicePushTokenRecord, "token" | "environment">,
+  token: ApnsToken,
   payload: ApnsPayload,
 ): Promise<ApnsSendStatus> {
   if (!secrets.APNS_KEY_ID || !secrets.APNS_TEAM_ID || !secrets.APNS_PRIVATE_KEY) {

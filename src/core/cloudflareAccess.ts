@@ -1,5 +1,6 @@
 import type { Member } from "luvabase/runtime"
 import { AppError } from "./appError"
+import type { User } from "./schema"
 
 export type CloudflareAccessSession = {
   id: string
@@ -7,18 +8,9 @@ export type CloudflareAccessSession = {
   imageUrl: string | null
 }
 
-type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue }
-
 export type CloudflareAccessEnv = Cloudflare.Env & {
   CF_ACCESS_AUD?: string
   CF_ACCESS_JWKS_URL?: string
-  CF_MEMBERS_JSON?: JsonValue
 }
 
 function createCloudflareAccessSetupError(): AppError {
@@ -29,17 +21,6 @@ function createCloudflareAccessSetupError(): AppError {
     },
     message:
       "Cloudflare Access is configured, but required environment variables are missing or invalid.",
-    title: "Cloudflare Access setup needed",
-  })
-}
-
-function createCloudflareAccessMemberError(email: string): AppError {
-  return new AppError({
-    action: {
-      href: "https://github.com/simonbengtsson/luvachat#cloudflare",
-      label: "Read more",
-    },
-    message: `You signed in as ${email}, but that email is not included as a member.`,
     title: "Cloudflare Access setup needed",
   })
 }
@@ -61,13 +42,6 @@ type CloudflareAccessJwtPayload = {
   sub?: string
 }
 
-type CloudflareAccessMemberInput = {
-  email: string
-  type?: Member["type"]
-  role?: string
-  name?: string
-  imageUrl?: string | null
-}
 
 type CloudflareAccessJwk = JsonWebKey & {
   kid?: string
@@ -90,12 +64,13 @@ export function hasCloudflareAccessConfig(
   )
 }
 
+// Access decides who may sign in, so any valid Access JWT is a member. Users
+// are recorded on first sign-in, keyed by the JWT sub.
 export async function getCloudflareAccessSession(
   request: Request,
   env: CloudflareAccessEnv,
 ): Promise<CloudflareAccessSession> {
   validateCloudflareAccessSettings(env)
-  const members = getCloudflareAccessMembers(env)
 
   const token = request.headers.get("cf-access-jwt-assertion")
   if (!token) {
@@ -103,71 +78,31 @@ export async function getCloudflareAccessSession(
   }
 
   const payload = await verifyCloudflareAccessJwt(token, env)
-  if (!payload.email) {
-    throw createCloudflareAccessSetupError()
-  }
-
-  const matchingMember = members.find((member) => member.id === payload.email)
-
-  if (!matchingMember) {
-    throw createCloudflareAccessMemberError(payload.email)
-  }
-
-  return {
-    id: matchingMember.id,
-    name: matchingMember.name || payload.name || matchingMember.id,
-    imageUrl: matchingMember.imageUrl || payload.picture || null,
-  }
-}
-
-export function getCloudflareAccessMembers(env: CloudflareAccessEnv): Member[] {
-  const membersJson = env.CF_MEMBERS_JSON
-  if (!membersJson) {
-    throw createCloudflareAccessSetupError()
-  }
-
-  const parsed =
-    typeof membersJson === "string"
-      ? parseCloudflareAccessMembersJson(membersJson)
-      : membersJson
-
-  if (!Array.isArray(parsed)) {
-    throw createCloudflareAccessSetupError()
-  }
-
-  return parsed.map((member) => {
-    if (!isCloudflareAccessMemberInput(member)) {
-      throw createCloudflareAccessSetupError()
-    }
-
-    return {
-      id: member.email,
-      type: member.type ?? "user",
-      role: member.role ?? "member",
-      name: member.name ?? member.email,
-      imageUrl: member.imageUrl ?? null,
-    }
+  const user = await env.SyncObject.getByName("workspace").signInUser({
+    id: payload.sub!,
+    email: payload.email!,
+    name: payload.name || null,
+    imageUrl: payload.picture || null,
   })
+  const { id, name, imageUrl } = toMember(user)
+  return { id, name, imageUrl }
 }
 
-function parseCloudflareAccessMembersJson(membersJson: string): unknown {
-  try {
-    return JSON.parse(membersJson)
-  } catch {
-    throw createCloudflareAccessSetupError()
+export async function getCloudflareAccessMembers(
+  env: CloudflareAccessEnv,
+): Promise<Member[]> {
+  const users = await env.SyncObject.getByName("workspace").getUsers()
+  return users.map(toMember)
+}
+
+function toMember(user: User): Member {
+  return {
+    id: user.id,
+    type: "user",
+    role: "member",
+    name: user.name ?? user.email,
+    imageUrl: user.imageUrl,
   }
-}
-
-function isCloudflareAccessMemberInput(
-  member: unknown,
-): member is CloudflareAccessMemberInput {
-  return (
-    typeof member === "object" &&
-    member !== null &&
-    "email" in member &&
-    typeof member.email === "string" &&
-    Boolean(member.email)
-  )
 }
 
 function validateCloudflareAccessSettings(env: CloudflareAccessEnv): void {
@@ -233,7 +168,7 @@ async function verifyCloudflareAccessJwt(
     throw new Error("Invalid Cloudflare Access JWT signature")
   }
 
-  if (!payload.email && !payload.sub) {
+  if (!payload.email || !payload.sub) {
     throw new Error("Cloudflare Access JWT is missing user identity")
   }
 

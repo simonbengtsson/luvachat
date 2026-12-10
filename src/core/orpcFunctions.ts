@@ -32,6 +32,7 @@ import {
   getSidebarSession,
   getWorkspaceMembers,
   revokeAuthToken,
+  setProfileName,
   switchDevUser,
 } from "./orpc/session"
 
@@ -68,6 +69,7 @@ export const sessionOrpcRouter = {
   getWorkspaceMembers,
   switchDevUser,
   revokeAuthToken,
+  setProfileName,
 }
 
 export const sessionOrpcHandler = new RPCHandler(sessionOrpcRouter, {

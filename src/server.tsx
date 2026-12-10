@@ -62,10 +62,10 @@ async function handleRequest(request: Request, env: Env) {
     }
 
     // Message attachments in R2
-    if (url.pathname.startsWith("/assets/")) {
+    if (url.pathname.startsWith("/files/")) {
       return await serveAsset(
         env,
-        decodeURIComponent(url.pathname.slice("/assets/".length)),
+        decodeURIComponent(url.pathname.slice("/files/".length)),
         requestWithId.method,
       )
     }

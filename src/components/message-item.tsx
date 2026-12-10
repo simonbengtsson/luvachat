@@ -150,7 +150,7 @@ export function MessageItem({
 
 function getAssetUrl(storageKey: string) {
   const path = storageKey.split("/").map(encodeURIComponent).join("/")
-  return new URL(`/assets/${path}`, getCredentials()!.serverUrl).toString()
+  return new URL(`/files/${path}`, getCredentials()!.serverUrl).toString()
 }
 
 function MessageHtml({ html }: { html: string }) {

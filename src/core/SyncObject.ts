@@ -14,7 +14,7 @@ import {
 } from "./error-reporting"
 import { orpcHandler } from "./orpcFunctions"
 import type { VapidDetails } from "./push-server"
-import { authTokensTable, kvTable } from "./schema"
+import { authTokensTable, kvTable, type User, usersTable } from "./schema"
 
 const vapidDetailsKey = "vapidDetails"
 
@@ -105,6 +105,44 @@ export class SyncObject extends DurableObject {
       .from(authTokensTable)
       .where(eq(authTokensTable.tokenHash, await hashAuthToken(token)))
     return row?.userId ?? null
+  }
+
+  // Records a Cloudflare Access user on sign-in and keeps their email current
+  async signInUser(user: {
+    id: string
+    email: string
+    name: string | null
+    imageUrl: string | null
+  }): Promise<User> {
+    const now = new Date().toISOString()
+    const [row] = await this.db
+      .insert(usersTable)
+      .values({ ...user, createdAt: now, updatedAt: now })
+      .onConflictDoUpdate({
+        target: usersTable.id,
+        set: { email: user.email, updatedAt: now },
+      })
+      .returning()
+    return row
+  }
+
+  async getUser(id: string): Promise<User | null> {
+    const [row] = await this.db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, id))
+    return row ?? null
+  }
+
+  async getUsers(): Promise<User[]> {
+    return this.db.select().from(usersTable)
+  }
+
+  async setUserName(id: string, name: string): Promise<void> {
+    await this.db
+      .update(usersTable)
+      .set({ name, updatedAt: new Date().toISOString() })
+      .where(eq(usersTable.id, id))
   }
 
   async deleteAuthToken(token: string): Promise<void> {

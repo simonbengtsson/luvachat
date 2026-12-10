@@ -1,5 +1,6 @@
 import { AppSidebar } from "@/components/app-sidebar"
 import { DemoBanner } from "@/components/demo-banner"
+import { ProfileNameSetup } from "@/components/profile-name-setup"
 import { SetupError } from "@/components/setup-error"
 import { initializeSyncConnection } from "@/data/sync"
 import { useIsWideLayout } from "@/lib/layout"
@@ -24,6 +25,9 @@ export default function AppLayout() {
 
   if (data?.setupError) {
     return <SetupError error={data.setupError} />
+  }
+  if (data?.needsName) {
+    return <ProfileNameSetup />
   }
 
   return (

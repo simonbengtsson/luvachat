@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm"
-import { sendApnsNotification, type ApnsSecrets } from "../../apns"
+import { deliverApnsNotification, type ApnsEnv } from "../../apns"
 import type { EnrichedMessage } from "../../models"
 import {
   buildPushNotificationPayload,
@@ -146,7 +146,7 @@ async function sendDevicePushNotification(
   message: EnrichedMessage,
   payload: ReturnType<typeof buildPushNotificationPayload>,
 ): Promise<void> {
-  const status = await sendApnsNotification(context.env as ApnsSecrets, token, {
+  const status = await deliverApnsNotification(context.env as ApnsEnv, token, {
     title: payload.title,
     body: payload.body,
     url: message.threadRootMessageId

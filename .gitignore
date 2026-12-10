@@ -18,6 +18,7 @@ luvadist
 # Expo
 .expo/
 web-build/
+web-dist/
 expo-env.d.ts
 .metro-health-check*
 *.tsbuildinfo
@@ -34,3 +35,6 @@ expo-env.d.ts
 *.mobileprovision
 *.pem
 /.tanstack
+
+# Built by scripts/build-workspace-bundle.ts
+/src/hub/public/workspace

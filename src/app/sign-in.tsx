@@ -1,7 +1,20 @@
 import { signIn } from "@/lib/auth"
+import {
+  CLOUDFLARE_CLIENT_ID,
+  REDIRECT_URI,
+  testCloudflareOAuth,
+} from "@/lib/cloudflareOAuth"
 import Constants from "expo-constants"
 import { useState } from "react"
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native"
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 // In dev, the worker runs on the same machine as Metro (port 3000), so use
@@ -13,6 +26,7 @@ const devServerUrl = __DEV__
 export default function SignInScreen() {
   const [serverUrl, setServerUrl] = useState(devServerUrl)
   const [isPending, setIsPending] = useState(false)
+  const [cloudflareReport, setCloudflareReport] = useState<string>()
   const insets = useSafeAreaInsets()
 
   async function handleSignIn() {
@@ -21,6 +35,15 @@ export default function SignInScreen() {
       await signIn(serverUrl.trim())
     } finally {
       setIsPending(false)
+    }
+  }
+
+  async function handleCloudflareTest() {
+    setCloudflareReport("Running…")
+    try {
+      setCloudflareReport(await testCloudflareOAuth())
+    } catch (error) {
+      setCloudflareReport(`Failed: ${String(error)}`)
     }
   }
 
@@ -55,6 +78,32 @@ export default function SignInScreen() {
           </Text>
         )}
       </Pressable>
+      {/* Dev-only experiment, see src/lib/cloudflareOAuth.ts */}
+      {__DEV__ && Platform.OS !== "web" && (
+        <View className="mt-6 gap-2">
+          <Pressable
+            className="items-center rounded-lg border border-input py-3 disabled:opacity-50"
+            onPress={handleCloudflareTest}
+            disabled={!CLOUDFLARE_CLIENT_ID}
+          >
+            <Text className="text-base text-foreground">
+              Test Cloudflare OAuth
+            </Text>
+          </Pressable>
+          <Text selectable className="text-xs text-muted-foreground">
+            {CLOUDFLARE_CLIENT_ID
+              ? `Redirect URI: ${REDIRECT_URI}`
+              : "Set EXPO_PUBLIC_CLOUDFLARE_CLIENT_ID to test"}
+          </Text>
+          {cloudflareReport && (
+            <ScrollView className="max-h-64 rounded-lg bg-muted p-2">
+              <Text selectable className="font-mono text-xs text-foreground">
+                {cloudflareReport}
+              </Text>
+            </ScrollView>
+          )}
+        </View>
+      )}
     </View>
   )
 }

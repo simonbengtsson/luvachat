@@ -8,6 +8,12 @@
 		"nodejs_compat"
 	],
 	"main": "src/server.tsx",
+	// The Expo web app (see vite.config.mts). Unknown paths serve the app so
+	// client-side routes work, API paths always go to the worker.
+	"assets": {
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/sync*", "/mcp", "/auth/*", "/files/*"],
+	},
 	"r2_buckets": [
 		{
 			"binding": "MAIN_BUCKET",

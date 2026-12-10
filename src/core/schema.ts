@@ -19,6 +19,8 @@ import {
 // - push_subscriptions
 // - device_push_tokens
 // - kv
+// - auth_tokens
+// - users
 
 export type Message = typeof messagesTable.$inferSelect
 export const messagesTable = sqliteTable(
@@ -271,3 +273,16 @@ export const authTokensTable = sqliteTable(
   },
   (table) => [index("auth_tokens_user_idx").on(table.userId)],
 )
+
+// Members in Cloudflare Access mode. Added on first sign-in (id is the Access
+// JWT sub) since Access decides who may sign in. name is null until the user
+// has picked one.
+export type User = typeof usersTable.$inferSelect
+export const usersTable = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  name: text("name"),
+  imageUrl: text("image_url"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+})

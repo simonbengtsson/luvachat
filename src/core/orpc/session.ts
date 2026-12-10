@@ -38,14 +38,33 @@ export const getSidebarSession = base.handler(async ({ context }) => {
 
   try {
     const session = await getLuvaSession(request, env)
-    return { ...result, session, setupError: null }
+    // Cloudflare Access users pick a name after their first sign-in
+    const needsName =
+      deploymentMode === "cloudflare" &&
+      !(await env.SyncObject.getByName("workspace").getUser(session.id))?.name
+    return { ...result, session, needsName, setupError: null }
   } catch (error) {
     if (!isAppError(error)) {
       throw error
     }
-    return { ...result, session: null, setupError: getAppErrorView(error) }
+    return {
+      ...result,
+      session: null,
+      needsName: false,
+      setupError: getAppErrorView(error),
+    }
   }
 })
+
+export const setProfileName = base
+  .input(z.object({ name: z.string().trim().min(1).max(80) }))
+  .handler(async ({ context, input }) => {
+    const session = await getLuvaSession(context.request, context.env)
+    await context.env.SyncObject.getByName("workspace").setUserName(
+      session.id,
+      input.name,
+    )
+  })
 
 export const getWorkspaceMembers = base.handler(({ context }) =>
   getMembers(context.request, context.env),

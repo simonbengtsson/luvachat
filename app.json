@@ -9,6 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.luvabase.luvachat",
+      "appleTeamId": "V5SYU7LHMG",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Luvachat connects to the development server on your local network.",
         "NSBonjourServices": [
