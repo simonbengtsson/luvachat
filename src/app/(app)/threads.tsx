@@ -10,7 +10,14 @@ import { cn } from "@/lib/utils"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { ScreenHeader } from "@/components/screen-header"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { FlatList, Platform, Pressable, Text, View } from "react-native"
+import {
+  ActivityIndicator,
+  FlatList,
+  Platform,
+  Pressable,
+  Text,
+  View,
+} from "react-native"
 
 export default function ThreadsScreen() {
   const insets = useSafeAreaInsets()
@@ -89,7 +96,9 @@ export default function ThreadsScreen() {
           <Text className="p-8 text-center text-muted-foreground">
             No threads yet
           </Text>
-        ) : undefined
+        ) : (
+          <ActivityIndicator className="p-8" />
+        )
       }
     />
     </View>

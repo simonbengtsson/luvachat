@@ -38,74 +38,77 @@ export default function SignInScreen() {
 
   return (
     <View
-      className="flex-1 justify-center gap-3 bg-background p-6"
+      className="flex-1 items-center justify-center bg-background p-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}
     >
-      <Text className="text-3xl font-bold text-foreground">Luvachat</Text>
-      <Text className="mb-6 text-base text-muted-foreground">
-        Team chat that runs on your own Cloudflare account.
-      </Text>
+      {/* Phone width on wide screens */}
+      <View className="w-full max-w-sm gap-3">
+        <Text className="text-3xl font-bold text-foreground">Luvachat</Text>
+        <Text className="mb-6 text-base text-muted-foreground">
+          Team chat that runs on your own Cloudflare account.
+        </Text>
 
-      <Pressable
-        className="items-center rounded-lg bg-primary py-3.5 disabled:opacity-50"
-        onPress={() => run("cloudflare", signInWithCloudflare)}
-        disabled={pending !== undefined}
-      >
-        {pending === "cloudflare" ? (
-          <ActivityIndicator />
-        ) : (
-          <Text className="text-base font-semibold text-primary-foreground">
-            Set up with Cloudflare
-          </Text>
-        )}
-      </Pressable>
-      <Text className="text-center text-sm text-muted-foreground">
-        Pick a workspace on your Cloudflare account or create a new one
-      </Text>
-
-      {showAddress ? (
-        <>
-          <Text className="mt-8 text-sm font-medium text-foreground">
-            Workspace address
-          </Text>
-          <TextInput
-            className="rounded-lg border border-input px-3.5 py-3 text-base text-foreground"
-            value={serverUrl}
-            onChangeText={setServerUrl}
-            placeholder="chat.example.com"
-            placeholderClassName="text-muted-foreground"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            autoFocus={!__DEV__}
-            onSubmitEditing={() =>
-              run("address", () => signIn(toUrl(serverUrl)))
-            }
-          />
-          <Pressable
-            className="items-center rounded-lg border border-input py-3.5 disabled:opacity-50"
-            onPress={() => run("address", () => signIn(toUrl(serverUrl)))}
-            disabled={pending !== undefined || !serverUrl.trim()}
-          >
-            {pending === "address" ? (
-              <ActivityIndicator />
-            ) : (
-              <Text className="text-base font-semibold text-foreground">
-                Sign in
-              </Text>
-            )}
-          </Pressable>
-        </>
-      ) : (
         <Pressable
-          onPress={() => setShowAddress(true)}
-          className="mt-8 items-center py-2 active:opacity-70"
+          className="items-center rounded-lg bg-primary py-3.5 disabled:opacity-50"
+          onPress={() => run("cloudflare", signInWithCloudflare)}
+          disabled={pending !== undefined}
         >
-          <Text className="text-sm text-muted-foreground">
-            Have a workspace address?
-          </Text>
+          {pending === "cloudflare" ? (
+            <ActivityIndicator />
+          ) : (
+            <Text className="text-base font-semibold text-primary-foreground">
+              Set up with Cloudflare
+            </Text>
+          )}
         </Pressable>
-      )}
+        <Text className="text-center text-sm text-muted-foreground">
+          Pick a workspace on your Cloudflare account or create a new one
+        </Text>
+
+        {showAddress ? (
+          <>
+            <Text className="mt-8 text-sm font-medium text-foreground">
+              Workspace address
+            </Text>
+            <TextInput
+              className="rounded-lg border border-input px-3.5 py-3 text-base text-foreground"
+              value={serverUrl}
+              onChangeText={setServerUrl}
+              placeholder="chat.example.com"
+              placeholderClassName="text-muted-foreground"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              autoFocus={!__DEV__}
+              onSubmitEditing={() =>
+                run("address", () => signIn(toUrl(serverUrl)))
+              }
+            />
+            <Pressable
+              className="items-center rounded-lg border border-input py-3.5 disabled:opacity-50"
+              onPress={() => run("address", () => signIn(toUrl(serverUrl)))}
+              disabled={pending !== undefined || !serverUrl.trim()}
+            >
+              {pending === "address" ? (
+                <ActivityIndicator />
+              ) : (
+                <Text className="text-base font-semibold text-foreground">
+                  Sign in
+                </Text>
+              )}
+            </Pressable>
+          </>
+        ) : (
+          <Pressable
+            onPress={() => setShowAddress(true)}
+            className="mt-8 items-center py-2 active:opacity-70"
+          >
+            <Text className="text-sm text-muted-foreground">
+              Have a workspace address?
+            </Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   )
 }

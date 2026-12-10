@@ -1,4 +1,4 @@
-import webpush from "web-push"
+import { generateRequestDetails } from "web-push"
 import type { EnrichedMessage } from "./models"
 import type { PushSubscriptionRecord } from "./schema"
 
@@ -50,7 +50,7 @@ export function createPushRequestDetails(
   subscription: Pick<PushSubscriptionRecord, "endpoint" | "p256dh" | "auth">,
   payload: PushNotificationPayload,
 ): PushRequestDetails {
-  const requestDetails = webpush.generateRequestDetails(
+  const requestDetails = generateRequestDetails(
     {
       endpoint: subscription.endpoint,
       keys: {

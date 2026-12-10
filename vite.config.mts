@@ -7,8 +7,9 @@ import { defineConfig } from "vite"
 export default defineConfig(({ command }) => ({
   publicDir: command === "build" ? "web-dist" : false,
   server: {
-    // Lets the Expo web dev server call the API with cookies
-    cors: { origin: "http://localhost:8081", credentials: true },
+    // Lets the Expo web dev server call the API with cookies (any port, since
+    // Expo moves off 8081 when it's taken)
+    cors: { origin: /^http:\/\/localhost:\d+$/, credentials: true },
   },
   plugins: [cloudflare()],
 }))

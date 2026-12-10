@@ -39,18 +39,16 @@ Luvachat is an Expo app (iOS, Android and web) with a real-time sync and persist
 
 ## Development
 
-Run it locally in demo mode with the worker and the Expo app (iOS, Android and web) in two terminals:
+Run it locally in demo mode. `bun run dev` starts the worker (port 3000), the hub (port 8787) and the Expo dev server (web on port 8081) together:
 
 ```bash
 bun install
 bun run dev
 ```
 
-```bash
-bun run web # or bun run ios / bun run android
-```
+Build and install the iOS or Android development build once with `bun run ios` / `bun run android`. It then connects to the running dev server. Run a single part with `bun run dev:worker`, `bun run dev:hub` or `bun run start`.
 
-`src/hub` is the worker behind luvachat.app: the landing page, workspace setup with Cloudflare OAuth and the push notification relay. `bun run deploy:hub` builds the workspace bundle it installs (`scripts/build-workspace-bundle.ts`) and deploys it.
+`src/hub` is the worker behind luvachat.app: the landing page, workspace setup with Cloudflare OAuth and the push notification relay. `bun run deploy:hub` builds the workspace bundle it installs (`scripts/build-workspace-bundle.ts`) and deploys it. Signing in to the local hub needs `CLOUDFLARE_CLIENT_SECRET` in `src/hub/.dev.vars`.
 
 ## Contributions
 

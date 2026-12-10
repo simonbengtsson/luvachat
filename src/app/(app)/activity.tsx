@@ -10,7 +10,14 @@ import { cn } from "@/lib/utils"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { ScreenHeader } from "@/components/screen-header"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { FlatList, Platform, Pressable, Text, View } from "react-native"
+import {
+  ActivityIndicator,
+  FlatList,
+  Platform,
+  Pressable,
+  Text,
+  View,
+} from "react-native"
 
 // Mentions of and reactions to the current user. Items become read when the
 // conversation or thread they're in is viewed.
@@ -90,7 +97,9 @@ export default function ActivityScreen() {
           <Text className="p-8 text-center text-muted-foreground">
             No activity yet
           </Text>
-        ) : undefined
+        ) : (
+          <ActivityIndicator className="p-8" />
+        )
       }
     />
     </View>

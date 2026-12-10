@@ -75,7 +75,7 @@ export default function NewChannelScreen() {
         </Text>
         {createChannel.error && (
           <Text className="text-sm text-destructive">
-            {createChannel.error.message}
+            Couldn't create the channel. Please try again.
           </Text>
         )}
       </ScrollView>

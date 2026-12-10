@@ -3,22 +3,27 @@ import {
   getAccessToken,
   type OAuthEnv,
   page,
-  renderDiagnostics,
 } from "./cloudflareOAuth"
 import {
   isValidWorkspaceSlug,
+  PROVISION_STEPS,
   provisionWorkspace,
   type WorkspaceBundle,
 } from "./provision"
 
 // Pages after signing in with Cloudflare (/connect): the user's workspaces
-// with Open and Update, and creating new ones. The native app opens
+// with Open and Update, and creating new ones. Creating and updating go
+// through POST /api/workspaces, which streams each step as a line of JSON so
+// the page can show progress. The native app opens
 // /workspaces?client=native, which makes Open sign in to the app instead.
 export type WorkspacePagesEnv = OAuthEnv & { ASSETS: Fetcher }
 
 const API = "https://api.cloudflare.com/client/v4"
 const CLIENT_COOKIE = "luvachat_client"
 const NATIVE_REDIRECT = "luvachat://auth"
+// Matches isValidWorkspaceSlug
+const NAME_RULE =
+  "Use up to 40 lowercase letters, numbers and dashes, starting and ending with a letter or number."
 
 type Workspace = {
   accountId: string
@@ -36,7 +41,7 @@ export async function handleWorkspacePages(
   if (url.pathname === "/new") {
     return Response.redirect(`${url.origin}/workspaces`, 302)
   }
-  if (url.pathname !== "/workspaces" && url.pathname !== "/diagnostics") {
+  if (url.pathname !== "/workspaces" && url.pathname !== "/api/workspaces") {
     return null
   }
 
@@ -57,55 +62,50 @@ export async function handleWorkspacePages(
 
   const token = await getAccessToken(request, env)
   if (!token) {
-    return Response.redirect(`${url.origin}/connect`, 302)
-  }
-
-  if (url.pathname === "/diagnostics") {
-    return page("Cloudflare access", await renderDiagnostics(token))
+    return url.pathname === "/api/workspaces"
+      ? Response.json({ error: "Signed out" }, { status: 401 })
+      : Response.redirect(`${url.origin}/connect`, 302)
   }
 
   const readAsset = (path: string) =>
     env.ASSETS.fetch(new URL(`/workspace/${path}`, url.origin))
 
-  if (request.method === "POST") {
-    // Plain HTML form post (application/x-www-form-urlencoded)
-    const form = new URLSearchParams(await request.text())
-    const accountId = form.get("accountId")!
-    const slug = (form.get("name") ?? "").trim().toLowerCase()
-    if (!isValidWorkspaceSlug(slug)) {
-      return workspacesPage(
-        token,
-        readAsset,
-        isNative,
-        "Use lowercase letters, numbers and dashes.",
-      )
+  if (url.pathname === "/api/workspaces" && request.method === "POST") {
+    const { accountId, name } = (await request.json()) as {
+      accountId: string
+      name: string
     }
+    const slug = name.trim().toLowerCase()
+    if (!isValidWorkspaceSlug(slug)) {
+      return Response.json({ error: NAME_RULE }, { status: 400 })
+    }
+    const bundle = (await (
+      await readAsset("bundle.json")
+    ).json()) as WorkspaceBundle
 
-    const result = await provisionWorkspace({
-      token,
-      accountId,
-      slug,
-      bundle: (await (
-        await readAsset("bundle.json")
-      ).json()) as WorkspaceBundle,
+    const { readable, writable } = new TransformStream()
+    const writer = writable.getWriter()
+    const encoder = new TextEncoder()
+    const send = (event: object) =>
+      writer.write(encoder.encode(`${JSON.stringify(event)}\n`))
+    void (async () => {
+      const workspaceUrl = await provisionWorkspace({
+        token,
+        accountId,
+        slug,
+        bundle,
+        onStep: (step) => send({ type: "step", ...step }),
+      })
+      await send({
+        type: "done",
+        url: workspaceUrl && openHref(workspaceUrl, isNative),
+        label: isNative ? "Open workspace in the app" : "Open workspace",
+      })
+      await writer.close()
+    })()
+    return new Response(readable, {
+      headers: { "content-type": "application/x-ndjson" },
     })
-    const steps = result.steps
-      .map(
-        (step) =>
-          `<tr><td>${step.label}</td><td class="${step.ok ? "ok" : "fail"}">${step.ok ? "✓" : "✗"}</td><td>${escape(step.detail)}</td></tr>`,
-      )
-      .join("")
-    return page(
-      result.url ? "Workspace ready" : "Something went wrong",
-      `<table>${steps}</table>
-      ${
-        result.url
-          ? `<p>${openLink(result.url, isNative, "Open workspace")}</p>
-             <p class="hint">A new workers.dev address can take a minute to start working. Members of your Cloudflare account sign in with Cloudflare.</p>
-             <p><a href="/workspaces">Back to your workspaces</a></p>`
-          : `<p><a href="/workspaces">Try again</a> (every step can be rerun)</p>`
-      }`,
-    )
   }
 
   return workspacesPage(token, readAsset, isNative)
@@ -115,7 +115,6 @@ async function workspacesPage(
   token: string,
   readAsset: (path: string) => Promise<Response>,
   isNative: boolean | undefined,
-  error?: string,
 ) {
   const [accounts, { version: latestVersion }] = await Promise.all([
     cloudflare<{ id: string; name: string }[]>(token, "/accounts"),
@@ -128,24 +127,40 @@ async function workspacesPage(
   ).flat()
 
   const rows = workspaces
-    .map(
-      (workspace) => `<tr>
-        <td><strong>${escape(workspace.name)}</strong><br><small>${escape(workspace.accountName)}</small></td>
-        <td><small>${escape(workspace.version ?? "")}</small></td>
-        <td>
-          ${workspace.url ? openLink(workspace.url, isNative, "Open") : ""}
+    .map((workspace) => {
+      const slug = workspace.name.replace(/^luvachat-/, "")
+      const hasUpdate = workspace.version !== latestVersion
+      // The address opens the workspace, like Open
+      const details = [
+        workspace.url &&
+          `<a href="${escape(openHref(workspace.url, isNative))}">${escape(new URL(workspace.url).host)}</a>`,
+        escape(workspace.accountName),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+      return `<li>
+        <div class="info">
+          <strong>${escape(slug)}</strong>${
+            hasUpdate
+              ? ` <span class="badge" title="${escape(`${formatVersion(workspace.version ?? "unknown")} → ${formatVersion(latestVersion)}`)}">Update available</span>`
+              : ""
+          }
+          <small>${details}</small>
+        </div>
+        <div class="actions">
           ${
-            workspace.version !== latestVersion
-              ? `<form method="post" style="display:inline">
+            hasUpdate
+              ? `<form data-install data-title="Updating ${escape(slug)}">
                   <input type="hidden" name="accountId" value="${workspace.accountId}">
-                  <input type="hidden" name="name" value="${escape(workspace.name.replace(/^luvachat-/, ""))}">
-                  <button type="submit" style="margin:0 0 0 8px">Update</button>
+                  <input type="hidden" name="name" value="${escape(slug)}">
+                  <button type="submit" class="btn btn-sm btn-ghost">Update</button>
                 </form>`
               : ""
           }
-        </td>
-      </tr>`,
-    )
+          ${workspace.url ? openLink(workspace.url, isNative, "Open", "btn btn-sm") : ""}
+        </div>
+      </li>`
+    })
     .join("")
   const options = accounts
     .map(
@@ -156,22 +171,30 @@ async function workspacesPage(
 
   return page(
     "Your workspaces",
-    `${
+    `<div id="main">${
       workspaces.length
-        ? `<table>${rows}</table>`
-        : `<p class="hint">No workspaces yet in your Cloudflare accounts.</p>`
+        ? `<ul class="card list">${rows}</ul>`
+        : `<div class="card list"><p class="hint">No workspaces yet in your Cloudflare accounts.</p></div>`
     }
-    <h2>Create a workspace</h2>
-    <form method="post">
-      ${error ? `<p class="fail">${escape(error)}</p>` : ""}
+    <form data-install data-title="Creating {name}" class="card">
+      <h2>Create a workspace</h2>
       <label for="accountId">Cloudflare account</label>
       <select id="accountId" name="accountId">${options}</select>
       <label for="name">Workspace name</label>
-      <input id="name" name="name" required placeholder="acme" pattern="[a-z0-9-]+" autocapitalize="none">
-      <p class="hint">Creates the worker and R2 bucket <code>luvachat-&lt;name&gt;</code> in that account. Members of the account can sign in.</p>
-      <button type="submit">Create workspace</button>
+      <input id="name" name="name" required placeholder="acme" maxlength="40" pattern="[a-z0-9]([a-z0-9\\-]*[a-z0-9])?" title="${NAME_RULE}" autocapitalize="none">
+      <p class="hint">Lowercase letters, numbers and dashes. Used in the workspace's web address and in its resource names in Cloudflare.</p>
+      <button type="submit" class="btn btn-primary">Create workspace</button>
     </form>
-    <p class="hint">Latest version ${escape(latestVersion)} · <a href="/diagnostics">Check access</a></p>`,
+    </div>
+    <section id="progress" class="card" hidden>
+      <h2></h2>
+      <ol class="steps"></ol>
+      <div id="result" hidden>
+        <p class="hint"></p>
+        <div class="buttons"></div>
+      </div>
+    </section>
+    <script>${installScript}</script>`,
   )
 }
 
@@ -216,18 +239,144 @@ async function listWorkspaces(
   return workspaces.filter((workspace) => workspace !== null)
 }
 
+// Versions are the git commit of the bundle, with "-dirty.<content hash>"
+// for builds with uncommitted changes (see build-workspace-bundle.ts). The
+// full string is only for comparing.
+function formatVersion(version: string) {
+  const [commit, dirty] = version.split("-dirty.")
+  return `Version ${commit}${dirty ? " (local build)" : ""}`
+}
+
 // In native mode, opening a workspace signs in to the app through its
 // /auth/native, which redirects back with a token and the workspace address
+function openHref(workspaceUrl: string, isNative: boolean | undefined) {
+  return isNative
+    ? `${workspaceUrl}/auth/native?redirect_uri=${encodeURIComponent(NATIVE_REDIRECT)}`
+    : workspaceUrl
+}
+
 function openLink(
   workspaceUrl: string,
   isNative: boolean | undefined,
   label: string,
+  className: string,
 ) {
-  const href = isNative
-    ? `${workspaceUrl}/auth/native?redirect_uri=${encodeURIComponent(NATIVE_REDIRECT)}`
-    : workspaceUrl
-  return `<a href="${escape(href)}">${isNative ? `${label} in the app` : label}</a>`
+  return `<a class="${className}" href="${escape(openHref(workspaceUrl, isNative))}">${isNative ? `${label} in the app` : label}</a>`
 }
+
+// Runs the install forms through /api/workspaces and shows each step as it
+// streams in: pending, running (spinner), done or failed
+const installScript = `
+const STEPS = ${JSON.stringify(PROVISION_STEPS)}
+const main = document.getElementById("main")
+const progress = document.getElementById("progress")
+const list = progress.querySelector(".steps")
+const result = document.getElementById("result")
+let isRunning = false
+
+window.addEventListener("beforeunload", (event) => {
+  if (isRunning) event.preventDefault()
+})
+for (const form of document.querySelectorAll("form[data-install]")) {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault()
+    install(form)
+  })
+}
+
+function setStep(item, status, detail) {
+  item.className = status
+  item.querySelector("span").textContent =
+    status === "done" ? "✓" : status === "failed" ? "✕" : ""
+  item.querySelector("small").textContent = detail || ""
+}
+
+function button(label, className, onClick) {
+  const element = document.createElement(onClick ? "button" : "a")
+  element.className = className
+  element.textContent = label
+  if (onClick) element.onclick = onClick
+  return element
+}
+
+async function install(form) {
+  const data = Object.fromEntries(new FormData(form))
+  main.hidden = true
+  progress.hidden = false
+  result.hidden = true
+  progress.querySelector("h2").textContent =
+    form.dataset.title.replace("{name}", data.name.trim().toLowerCase()) + "…"
+  list.replaceChildren(
+    ...STEPS.map((label) => {
+      const item = document.createElement("li")
+      item.innerHTML = "<span></span><div><div></div><small></small></div>"
+      item.querySelector("div div").textContent = label
+      setStep(item, "pending")
+      return item
+    }),
+  )
+
+  isRunning = true
+  let done = null
+  try {
+    const response = await fetch("/api/workspaces", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (response.status === 401) {
+      isRunning = false
+      location.href = "/connect"
+      return
+    }
+    if (!response.ok) throw new Error(String(response.status))
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer = ""
+    for (;;) {
+      const { value, done: isEnd } = await reader.read()
+      if (isEnd) break
+      buffer += value
+      const lines = buffer.split("\\n")
+      buffer = lines.pop()
+      for (const line of lines.filter(Boolean)) {
+        const event = JSON.parse(line)
+        if (event.type === "step") {
+          setStep(list.children[STEPS.indexOf(event.label)], event.status, event.detail)
+        } else {
+          done = event
+        }
+      }
+    }
+  } catch (error) {
+    console.error(error)
+  }
+  isRunning = false
+
+  // Steps that never finished, e.g. when the connection dropped
+  for (const item of list.querySelectorAll(".running")) {
+    setStep(item, "failed", "Something went wrong. Try again, every step can be rerun.")
+  }
+  const isReady = Boolean(done && done.url)
+  progress.querySelector("h2").textContent = isReady
+    ? "Workspace ready"
+    : "Something went wrong"
+  result.querySelector(".hint").textContent = isReady
+    ? "Members of your Cloudflare account sign in with Cloudflare."
+    : "Fix the failed step if it says how, then try again. Every step can be rerun."
+  const back = button("Back to your workspaces", "btn")
+  back.href = "/workspaces"
+  if (isReady) {
+    const open = button(done.label, "btn btn-primary")
+    open.href = done.url
+    result.querySelector(".buttons").replaceChildren(open, back)
+  } else {
+    result
+      .querySelector(".buttons")
+      .replaceChildren(button("Try again", "btn btn-primary", () => install(form)), back)
+  }
+  result.hidden = false
+}
+`
 
 async function cloudflare<T>(token: string, path: string): Promise<T> {
   const response = await fetch(`${API}${path}`, {

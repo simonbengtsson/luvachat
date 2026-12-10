@@ -26,10 +26,27 @@ export type WorkspaceBundle = {
   }[]
 }
 
-export type ProvisionResult = {
-  url: string | null
-  steps: { label: string; ok: boolean; detail: string }[]
+// In order, so the page can list them before they run
+export const PROVISION_STEPS = [
+  "Check name",
+  "Create R2 bucket",
+  "Upload web app",
+  "Find workers.dev address",
+  "Set up Cloudflare Access",
+  "Upload worker",
+  "Enable workers.dev address",
+  "Wait for the workspace to start",
+] as const
+
+export type ProvisionStep = {
+  label: (typeof PROVISION_STEPS)[number]
+  status: "running" | "done" | "failed"
+  detail?: string
 }
+
+// A failure the user can fix, shown on the page. Other errors only show a
+// generic message (the real one goes to the worker logs).
+export class ProvisionError extends Error {}
 
 export function isValidWorkspaceSlug(slug: string) {
   return /^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/.test(slug)
@@ -40,20 +57,33 @@ export async function provisionWorkspace(options: {
   accountId: string
   slug: string
   bundle: WorkspaceBundle
-}): Promise<ProvisionResult> {
-  const { token, accountId, slug, bundle } = options
+  onStep: (step: ProvisionStep) => void
+}): Promise<string | null> {
+  const { token, accountId, slug, bundle, onStep } = options
   const scriptName = `luvachat-${slug}`
   const bucketName = `luvachat-${slug}`
   const account = `/accounts/${accountId}`
   const api = createApi(token)
-  const result: ProvisionResult = { url: null, steps: [] }
+  let workspaceUrl: string | null = null
 
-  const step = async (label: string, run: () => Promise<string>) => {
+  const step = async (
+    label: ProvisionStep["label"],
+    run: () => Promise<string>,
+  ) => {
+    onStep({ label, status: "running" })
     try {
-      result.steps.push({ label, ok: true, detail: await run() })
+      onStep({ label, status: "done", detail: await run() })
       return true
     } catch (error) {
-      result.steps.push({ label, ok: false, detail: String(error) })
+      console.error(`Provisioning step failed: ${label}`, error)
+      onStep({
+        label,
+        status: "failed",
+        detail:
+          error instanceof ProvisionError
+            ? error.message
+            : "Something went wrong. Try again, every step can be rerun.",
+      })
       return false
     }
   }
@@ -75,13 +105,15 @@ export async function provisionWorkspace(options: {
       `${account}/workers/scripts/${scriptName}/settings`,
     )
     if (!settings.bindings.some((binding) => binding.name === "LUVACHAT_VERSION")) {
-      throw new Error(`${scriptName} already exists and isn't a Luvachat workspace`)
+      throw new ProvisionError(
+        `${scriptName} already exists and isn't a Luvachat workspace. Pick another name.`,
+      )
     }
     migrationTag = existing.migration_tag ?? null
     return `Updating existing workspace ${scriptName}`
   })
   if (!canInstall) {
-    return result
+    return null
   }
 
   const hasBucket = await step("Create R2 bucket", async () => {
@@ -96,7 +128,7 @@ export async function provisionWorkspace(options: {
     return `Created ${bucketName}`
   })
   if (!hasBucket) {
-    return result
+    return null
   }
 
   let assetsJwt = ""
@@ -139,7 +171,7 @@ export async function provisionWorkspace(options: {
     return `${bundle.assets.length} files (${uploadedCount} uploaded)`
   })
   if (!hasAssets) {
-    return result
+    return null
   }
 
   let hostname = ""
@@ -148,7 +180,7 @@ export async function provisionWorkspace(options: {
       "GET",
       `${account}/workers/subdomain`,
     ).catch(() => {
-      throw new Error(
+      throw new ProvisionError(
         "This account has no workers.dev subdomain yet. Open Workers & Pages in the Cloudflare dashboard once to create it, then try again.",
       )
     })
@@ -156,7 +188,7 @@ export async function provisionWorkspace(options: {
     return hostname
   })
   if (!hasHostname) {
-    return result
+    return null
   }
 
   let access: { aud: string; jwksUrl: string } | null = null
@@ -165,7 +197,7 @@ export async function provisionWorkspace(options: {
     return `Members of this Cloudflare account can sign in (${access.jwksUrl.split("/")[2]})`
   })
   if (!hasAccess) {
-    return result
+    return null
   }
 
   const uploaded = await step("Upload worker", async () => {
@@ -206,19 +238,40 @@ export async function provisionWorkspace(options: {
     return `Uploaded version ${bundle.version}`
   })
   if (!uploaded) {
-    return result
+    return null
   }
 
-  await step("Enable workers.dev address", async () => {
+  const isEnabled = await step("Enable workers.dev address", async () => {
     await api("POST", `${account}/workers/scripts/${scriptName}/subdomain`, {
       enabled: true,
       previews_enabled: false,
     })
-    result.url = `https://${hostname}`
-    return result.url
+    workspaceUrl = `https://${hostname}`
+    return workspaceUrl
+  })
+  if (!isEnabled) {
+    return null
+  }
+
+  // A new address and Access app take a while to reach Cloudflare's edge
+  // (until then it answers with an error page, e.g. 1043 "Cannot find Access
+  // application"). It's ready once Access redirects to its sign-in page.
+  // Polls are capped to stay within the subrequest limit.
+  await step("Wait for the workspace to start", async () => {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const response = await fetch(workspaceUrl!, { redirect: "manual" }).catch(
+        () => null,
+      )
+      const location = response?.headers.get("location") ?? ""
+      if (response?.status === 302 && location.includes(".cloudflareaccess.com/")) {
+        return "Ready"
+      }
+      await new Promise((resolve) => setTimeout(resolve, 4000))
+    }
+    return "Still starting. It can take a few more minutes before it opens."
   })
 
-  return result
+  return workspaceUrl
 }
 
 type Api = ReturnType<typeof createApi>
@@ -245,8 +298,9 @@ async function setUpAccess(api: Api, accountId: string, hostname: string) {
           auth_domain: `luvachat-${crypto.randomUUID().slice(0, 8)}.cloudflareaccess.com`,
         },
       ).catch((error) => {
-        throw new Error(
-          `This account has no Zero Trust organization and creating one failed (${error}). Open Zero Trust in the Cloudflare dashboard once to set it up, then try again.`,
+        console.error("Creating the Zero Trust organization failed", error)
+        throw new ProvisionError(
+          "This account has no Zero Trust organization and creating one failed. Open Zero Trust in the Cloudflare dashboard once to set it up, then try again.",
         )
       })
     ).auth_domain

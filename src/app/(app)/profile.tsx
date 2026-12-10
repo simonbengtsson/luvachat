@@ -103,7 +103,9 @@ export default function ProfileScreen() {
               : "Names can't be changed in demo mode."}
         </Text>
         {save.error && (
-          <Text className="text-sm text-destructive">{save.error.message}</Text>
+          <Text className="text-sm text-destructive">
+            Couldn't save your name. Please try again.
+          </Text>
         )}
 
         {sidebar?.manageUrl && (

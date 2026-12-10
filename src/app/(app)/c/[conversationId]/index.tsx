@@ -21,6 +21,9 @@ import { router, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
 import { View } from "react-native"
 
+// Keeps the sidebar visible on wide screens when the page fails to load
+export { ErrorBoundary } from "@/components/error-boundary"
+
 export default function ConversationScreen() {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>()
   const title = useConversationTitle()(conversationId)

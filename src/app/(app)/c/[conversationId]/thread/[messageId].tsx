@@ -14,6 +14,9 @@ import { useEffect } from "react"
 import { View } from "react-native"
 
 // Thread replies (the web app's c/$id/reply). The root message comes first.
+// Keeps the sidebar visible on wide screens when the page fails to load
+export { ErrorBoundary } from "@/components/error-boundary"
+
 export default function ThreadScreen() {
   const { conversationId, messageId } = useLocalSearchParams<{
     conversationId: string

@@ -2,7 +2,7 @@
 
 One package with two parts that share `src/`:
 
-- The Cloudflare worker (API, realtime sync, MCP): `src/server.tsx`, `src/core`, `src/server`. Run it with `bun run dev` (Vite + Cloudflare plugin, port 3000)
+- The Cloudflare worker (API, realtime sync, MCP): `src/server.tsx`, `src/core`, `src/server`. Run it alone with `bun run dev:worker` (Vite + Cloudflare plugin, port 3000)
 - The Expo app (iOS, Android and web): `src/app` (Expo Router routes), `src/components`, `src/data`, `src/lib`. It imports only types from the worker (`AppRpcClient` from `@/core/orpcFunctions`), never runtime code
 
 The old TanStack Start frontend is archived in tanstackstart.zip.
@@ -56,7 +56,7 @@ This is an Expo/React Native app. Prioritize mobile-first patterns, performance,
 - Mobile stack screens use large header titles (`headerLargeTitle` in the stack's `screenOptions`, iOS only). iOS only collapses them when the scroll view is the screen's first view, so a screen's root wrapper has no background or other styles (the stack's `contentStyle` gives the background) and the scroll view comes first. Screens with a composer use a small title instead
 - Nothing may render under the mobile navigation header (same as the noticebox project): every `ScrollView`, `FlatList` and `LegendList` spreads `{...automaticContentInset}` from `@/lib/layout` (`contentInsetAdjustmentBehavior="automatic"` on iOS only, since on web some components pass the key on to a DOM element) (it also insets the bottom on iOS, so only add bottom safe area padding on other platforms). Don't put fixed content directly below the header on mobile: use `Stack.SearchBar` for search fields and a list's `ListHeaderComponent` for the rest. Wide screens draw their own header, so they can keep inline inputs.
 - Data: `src/data` holds the TanStack Query options, realtime cache updates and websocket sync (`sync.ts`), ported from the old web app. Server types are re-exported from `src/data/types.ts` (type-only imports from the server).
-- The app targets iOS, Android and web. Web runs as a single page app (`web.output: "single"`) served by the Luvachat worker and uses its cookie based web auth, while native uses bearer tokens. Put platform differences in `.web.ts` files (see `src/lib/auth.web.ts`). Dev: `bun run dev` runs the worker, then `bun run web` / `bun run ios` / `bun run android` the app (two terminals).
+- The app targets iOS, Android and web. Web runs as a single page app (`web.output: "single"`) served by the Luvachat worker and uses its cookie based web auth, while native uses bearer tokens. Put platform differences in `.web.ts` files (see `src/lib/auth.web.ts`). Dev: `bun run dev` runs the worker (port 3000), the hub (`src/hub`, port 8787) and the Expo dev server together (merged output, so Expo's keyboard shortcuts don't work; open web at localhost:8081). `bun run ios` / `bun run android` builds and installs the dev client, which then connects to it.
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Never use Expo Go. The app uses a development build (expo-dev-client): `bun run ios` / `bun run android` builds it, then `bun run start` serves JS to it.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

@@ -2,6 +2,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { DemoBanner } from "@/components/demo-banner"
 import { ProfileNameSetup } from "@/components/profile-name-setup"
 import { SetupError } from "@/components/setup-error"
+import { LoadingPage } from "@/components/status-page"
 import { initializeSyncConnection } from "@/data/sync"
 import { useIsWideLayout } from "@/lib/layout"
 import { orpcClient } from "@/lib/orpc"
@@ -18,11 +19,15 @@ export const unstable_settings = { anchor: "index" }
 
 // Screens for a signed-in user
 export default function AppLayout() {
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["sidebar-session"],
     queryFn: () => orpcClient.getSidebarSession(),
   })
 
+  // Also avoids flashing the app before the setup error or name screen
+  if (isPending) {
+    return <LoadingPage />
+  }
   if (data?.setupError) {
     return <SetupError error={data.setupError} />
   }
