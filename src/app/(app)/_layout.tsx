@@ -35,14 +35,14 @@ export default function AppLayout() {
       {data?.deploymentMode === "demo" && data.session && (
         <DemoBanner currentUserId={data.session.id} />
       )}
-      <SignedInLayout />
+      <SignedInLayout title={data?.workspaceName ?? "Luvachat"} />
     </View>
   )
 }
 
 // Sidebar next to the page on wide screens, a stack starting at the sidebar
 // on mobile. Keeps the realtime sync connection open while mounted.
-function SignedInLayout() {
+function SignedInLayout({ title }: { title: string }) {
   const isWide = useIsWideLayout()
   const insets = useSafeAreaInsets()
 
@@ -59,7 +59,7 @@ function SignedInLayout() {
           paddingRight: insets.right,
         }}
       >
-        <AppSidebar variant="sidebar" />
+        <AppSidebar variant="sidebar" title={title} />
         <View className="flex-1">
           <Slot />
         </View>
@@ -74,7 +74,7 @@ function SignedInLayout() {
         headerLargeTitle: true,
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Luvachat" }} />
+      <Stack.Screen name="index" options={{ title }} />
       <Stack.Screen name="threads" options={{ title: "Threads" }} />
       <Stack.Screen name="activity" options={{ title: "Activity" }} />
       <Stack.Screen name="search" options={{ title: "Search" }} />

@@ -46,7 +46,14 @@ for (const icon of [
 
 // Navigation, channels and direct messages. The start page on mobile
 // ("page", titled by the stack header) and a fixed sidebar on wide screens.
-export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
+export function AppSidebar({
+  variant,
+  title,
+}: {
+  variant: "page" | "sidebar"
+  // Shown on wide screens (the stack header has it on mobile)
+  title?: string
+}) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const { data: conversations = [] } = useConversations()
@@ -122,8 +129,11 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
       >
         {variant === "sidebar" && (
           <View className="flex-row items-center justify-between px-2 pt-2">
-            <Text className="text-xl font-bold text-sidebar-foreground">
-              Luvachat
+            <Text
+              numberOfLines={1}
+              className="shrink text-xl font-bold text-sidebar-foreground"
+            >
+              {title}
             </Text>
             <NewMessageButton />
           </View>

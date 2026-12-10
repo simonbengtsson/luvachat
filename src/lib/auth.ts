@@ -1,3 +1,4 @@
+import { File, Paths } from "expo-file-system"
 import * as SecureStore from "expo-secure-store"
 import * as WebBrowser from "expo-web-browser"
 import { useSyncExternalStore } from "react"
@@ -9,7 +10,15 @@ const CREDENTIALS_KEY = "credentials"
 const REDIRECT_URI = "luvachat://auth"
 const HUB_URL = "https://luvachat.app"
 
-const stored = SecureStore.getItem(CREDENTIALS_KEY)
+// The iOS keychain survives reinstalls but app files don't, so a missing
+// marker means a fresh install that should start signed out
+const installMarker = new File(Paths.document, "installed")
+const freshInstall = !installMarker.exists
+if (freshInstall) {
+  SecureStore.deleteItemAsync(CREDENTIALS_KEY)
+  installMarker.create()
+}
+const stored = freshInstall ? null : SecureStore.getItem(CREDENTIALS_KEY)
 let credentials: Credentials | null = stored ? JSON.parse(stored) : null
 const listeners = new Set<() => void>()
 
