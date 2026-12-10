@@ -1,3 +1,4 @@
+import { getHubUrl, type HubEnv } from "./hub"
 import type { DevicePushTokenRecord } from "./schema"
 
 // Optional secrets for sending directly to APNs. Self-hosted workspaces don't
@@ -26,11 +27,7 @@ export type ApnsPayload = {
 // "disabled" means the token is no longer valid (the app was uninstalled)
 export type ApnsSendStatus = "sent" | "disabled" | "failed" | "skipped"
 
-// The global Luvachat worker (src/hub). LUVACHAT_HUB_URL overrides it, e.g.
-// for a fork that publishes its own app.
-const DEFAULT_HUB_URL = "https://luvachat.app"
-
-export type ApnsEnv = ApnsSecrets & { LUVACHAT_HUB_URL?: string }
+export type ApnsEnv = ApnsSecrets & HubEnv
 
 type ApnsToken = Pick<DevicePushTokenRecord, "token" | "environment">
 
@@ -45,7 +42,7 @@ export async function deliverApnsNotification(
   }
 
   const response = await fetch(
-    new URL("/push/apns", env.LUVACHAT_HUB_URL ?? DEFAULT_HUB_URL),
+    new URL("/push/apns", getHubUrl(env)),
     {
       method: "POST",
       headers: { "content-type": "application/json" },

@@ -1,9 +1,11 @@
 // Creates (or updates) a Luvachat workspace on a user's Cloudflare account
-// with their OAuth token: an R2 bucket, the web app as static assets, the
+// with their OAuth token: an R2 bucket, the web app as static assets, a
+// Cloudflare Access app that only lets members of the account in, the
 // workspace worker with its SyncObject Durable Object, and a workers.dev
-// address. Every step can be
-// rerun, so a failed attempt can simply be retried. Without Cloudflare Access
-// settings the workspace runs in demo mode (Access setup comes next).
+// address. /sync and /files skip Access since the worker checks those
+// itself. Every step can be rerun, so a failed attempt can simply be
+// retried. The address is enabled last, so the workspace is never reachable
+// without Access.
 const API = "https://api.cloudflare.com/client/v4"
 
 // Built by scripts/build-workspace-bundle.ts
@@ -140,6 +142,32 @@ export async function provisionWorkspace(options: {
     return result
   }
 
+  let hostname = ""
+  const hasHostname = await step("Find workers.dev address", async () => {
+    const { subdomain } = await api<{ subdomain: string }>(
+      "GET",
+      `${account}/workers/subdomain`,
+    ).catch(() => {
+      throw new Error(
+        "This account has no workers.dev subdomain yet. Open Workers & Pages in the Cloudflare dashboard once to create it, then try again.",
+      )
+    })
+    hostname = `${scriptName}.${subdomain}.workers.dev`
+    return hostname
+  })
+  if (!hasHostname) {
+    return result
+  }
+
+  let access: { aud: string; jwksUrl: string } | null = null
+  const hasAccess = await step("Set up Cloudflare Access", async () => {
+    access = await setUpAccess(api, accountId, hostname)
+    return `Members of this Cloudflare account can sign in (${access.jwksUrl.split("/")[2]})`
+  })
+  if (!hasAccess) {
+    return result
+  }
+
   const uploaded = await step("Upload worker", async () => {
     const form = new FormData()
     form.append(
@@ -156,6 +184,12 @@ export async function provisionWorkspace(options: {
           },
           { type: "r2_bucket", name: "MAIN_BUCKET", bucket_name: bucketName },
           { type: "plain_text", name: "LUVACHAT_VERSION", text: bundle.version },
+          { type: "plain_text", name: "CF_ACCESS_AUD", text: access!.aud },
+          {
+            type: "plain_text",
+            name: "CF_ACCESS_JWKS_URL",
+            text: access!.jwksUrl,
+          },
         ],
         assets: { jwt: assetsJwt, config: bundle.assetsConfig },
         migrations: getPendingMigrations(bundle.migrations, migrationTag),
@@ -176,23 +210,116 @@ export async function provisionWorkspace(options: {
   }
 
   await step("Enable workers.dev address", async () => {
-    const { subdomain } = await api<{ subdomain: string }>(
-      "GET",
-      `${account}/workers/subdomain`,
-    ).catch(() => {
-      throw new Error(
-        "This account has no workers.dev subdomain yet. Open Workers & Pages in the Cloudflare dashboard once to create it, then try again.",
-      )
-    })
     await api("POST", `${account}/workers/scripts/${scriptName}/subdomain`, {
       enabled: true,
       previews_enabled: false,
     })
-    result.url = `https://${scriptName}.${subdomain}.workers.dev`
+    result.url = `https://${hostname}`
     return result.url
   })
 
   return result
+}
+
+type Api = ReturnType<typeof createApi>
+
+// Makes sure the account has a Zero Trust organization and the Cloudflare
+// identity provider, then creates (or reuses) an Access app for the workspace
+// that only allows members of this account. Returns what the worker needs to
+// verify Access JWTs.
+async function setUpAccess(api: Api, accountId: string, hostname: string) {
+  const account = `/accounts/${accountId}`
+
+  const organization = await api<{ auth_domain?: string } | null>(
+    "GET",
+    `${account}/access/organizations`,
+  ).catch(() => null)
+  const authDomain =
+    organization?.auth_domain ??
+    (
+      await api<{ auth_domain: string }>(
+        "POST",
+        `${account}/access/organizations`,
+        {
+          name: "Luvachat",
+          auth_domain: `luvachat-${crypto.randomUUID().slice(0, 8)}.cloudflareaccess.com`,
+        },
+      ).catch((error) => {
+        throw new Error(
+          `This account has no Zero Trust organization and creating one failed (${error}). Open Zero Trust in the Cloudflare dashboard once to set it up, then try again.`,
+        )
+      })
+    ).auth_domain
+
+  // Cloudflare as identity provider is required for the account member rule.
+  // New Zero Trust organizations get it automatically.
+  const identityProviders = await api<{ id: string; type: string }[]>(
+    "GET",
+    `${account}/access/identity_providers`,
+  )
+  const cloudflareProvider =
+    identityProviders.find((provider) => provider.type === "cloudflare") ??
+    (await api<{ id: string }>("POST", `${account}/access/identity_providers`, {
+      name: "Cloudflare",
+      type: "cloudflare",
+      config: { restrict_to_account_members: true },
+    }))
+
+  // The native app's bearer token requests can't pass Access, so /sync and
+  // /files are public and the worker checks the session itself (the bearer
+  // token or the Access cookie)
+  const settings = {
+    type: "self_hosted",
+    name: hostname.split(".")[0],
+    domain: hostname,
+    destinations: [
+      {
+        type: "public",
+        uri: hostname,
+        overrides: ["/sync", "/sync/*", "/files/*"].map((path_pattern) => ({
+          behavior: "public",
+          path_pattern,
+        })),
+      },
+    ],
+    session_duration: "720h",
+    allowed_idps: [cloudflareProvider.id],
+    auto_redirect_to_identity: true,
+    app_launcher_visible: false,
+  }
+  type App = {
+    id: string
+    domain: string
+    aud: string
+    destinations?: { overrides?: unknown[] }[]
+    policies: { id: string }[]
+  }
+  const apps = await api<App[]>("GET", `${account}/access/apps`)
+  const existing = apps.find((app) => app.domain === hostname)
+  // Workspaces created before the public paths get them on update
+  if (existing && !existing.destinations?.some((d) => d.overrides?.length)) {
+    await api("PUT", `${account}/access/apps/${existing.id}`, {
+      ...settings,
+      policies: existing.policies.map((policy) => policy.id),
+    })
+  }
+  const app =
+    existing ??
+    (await api<{ aud: string }>("POST", `${account}/access/apps`, {
+      ...settings,
+      policies: [
+        {
+          name: "Members of this Cloudflare account",
+          decision: "allow",
+          include: [{ cloudflare_account_member: { account_id: accountId } }],
+        },
+      ],
+    }))
+
+  return {
+    aud: app.aud,
+    jwksUrl: `https://${authDomain}/cdn-cgi/access/certs`,
+  }
 }
 
 // Sends the migrations after the deployed tag, as one step from that tag

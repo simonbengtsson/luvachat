@@ -94,7 +94,7 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv) {
   return new Response(null, {
     status: 302,
     headers: [
-      ["location", "/new"],
+      ["location", "/workspaces"],
       ["set-cookie", `${FLOW_COOKIE}=; Path=/oauth; Max-Age=0`],
       [
         "set-cookie",
@@ -155,7 +155,7 @@ export async function renderDiagnostics(accessToken: string) {
   return `
     <p>GET /accounts: ${accounts.status}</p>
     ${sections.join("")}
-    <p><a href="/new">Create a workspace</a> · <a href="/connect">Connect again</a> (add <code>?scope=…</code> to try other scopes)</p>`
+    <p><a href="/workspaces">Your workspaces</a> · <a href="/connect">Connect again</a> (add <code>?scope=…</code> to try other scopes)</p>`
 }
 
 export function page(title: string, body: string) {

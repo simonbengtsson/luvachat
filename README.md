@@ -15,24 +15,22 @@ Luvachat is your self-hostable team chat app. Think Slack, but smaller and built
 
 ## Getting started
 
-The easiest way to use Luvachat is to [install it on Luvabase](https://luvabase.com/apps/luvachat/install). On Luvabase authentication and workspace members are managed for you.
+The easiest way to run Luvachat on your own Cloudflare account is [luvachat.app](https://luvachat.app/workspaces): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
 
-Another option is to [Deploy on Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/simonbengtsson/luvachat) and run Luvachat on your own Cloudflare account (see below to setup Cloudflare access)
+You can also [install it on Luvabase](https://luvabase.com/apps/luvachat/install), where authentication and workspace members are managed for you.
 
-If you deploy Luvachat to Cloudflare without setting up Cloudflare Access it will run in a demo mode with some sample members.
+Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android with "Set up with Cloudflare" or by entering that URL.
 
-Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android by signing in with that URL.
+### Deploy it yourself
 
-### Cloudflare
+To customize Luvachat, [deploy it from GitHub](https://deploy.workers.cloudflare.com/?url=https://github.com/simonbengtsson/luvachat) or run `bun run deploy:cf`. Without Cloudflare Access it runs in a demo mode with sample members.
 
-When you deploy to Cloudflare Luvachat will run in demo mode by default. To change into production, start with restricting access to the worker and then configure the below worker env variables.
-
-To restrict access to a worker the easiest way is to go to the worker in the Cloudflare dashboard -> domains -> click Public and change to Restricted. This will show the AUD and JWKS url that you can then copy and add as env variables.
-
-Cloudflare Access decides who can use the app: everyone allowed by the Access policy becomes a member when they first sign in, and is asked for a name if Access doesn't provide one. By default the policy only allows the currently logged in Cloudflare user. Click Manage policy to change it, for example with the "Cloudflare Account Member" selector (requires the Cloudflare identity provider) to give everyone on your Cloudflare account access.
+To restrict access, go to the worker in the Cloudflare dashboard -> domains -> click Public and change to Restricted. This shows the AUD and JWKS URL to add as worker variables:
 
 - `CF_ACCESS_AUD`: The Cloudflare Access application audience tag
 - `CF_ACCESS_JWKS_URL`: The Cloudflare Access JWKS URL
+
+Cloudflare Access decides who can use the app: everyone allowed by the Access policy becomes a member when they first sign in, and is asked for a name if Access doesn't provide one. By default the policy only allows the currently logged in Cloudflare user. Click Manage policy to change it, for example with the "Cloudflare Account Member" selector (requires the Cloudflare identity provider) to give everyone on your Cloudflare account access.
 
 ## Stack
 
@@ -54,6 +52,8 @@ bun run dev
 ```bash
 bun run web # or bun run ios / bun run android
 ```
+
+`src/hub` is the worker behind luvachat.app: the landing page, workspace setup with Cloudflare OAuth and the push notification relay. `bun run deploy:hub` builds the workspace bundle it installs (`scripts/build-workspace-bundle.ts`) and deploys it.
 
 ## Contributions
 

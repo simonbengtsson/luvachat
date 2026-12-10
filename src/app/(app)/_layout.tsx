@@ -78,6 +78,7 @@ function SignedInLayout() {
       <Stack.Screen name="threads" options={{ title: "Threads" }} />
       <Stack.Screen name="activity" options={{ title: "Activity" }} />
       <Stack.Screen name="search" options={{ title: "Search" }} />
+      <Stack.Screen name="profile" options={{ title: "Profile" }} />
       {/* Screens with a composer use small titles, like Messages and Mail
           (chats start scrolled to the end, so a large title would look
           collapsed anyway) */}

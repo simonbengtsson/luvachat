@@ -76,8 +76,16 @@ const assets = await Promise.all(
   }),
 )
 
+// Uncommitted builds get a content hash, so every change shows up as a new
+// version (and an Update button on luvachat.app)
 const commit = run("git rev-parse --short HEAD")
-const version = `${commit}${run("git status --porcelain") ? "-dirty" : ""}`
+const contentHash = createHash("sha256")
+  .update(JSON.stringify([modules, assets.map((asset) => asset.hash)]))
+  .digest("hex")
+  .slice(0, 6)
+const version = run("git status --porcelain")
+  ? `${commit}-dirty.${contentHash}`
+  : commit
 const { directory: _directory, ...assetsConfig } = config.assets
 
 await rm(outDir, { recursive: true, force: true })
@@ -97,6 +105,9 @@ await writeFile(
     assets,
   }),
 )
+
+// Small file for pages that only need the version
+await writeFile(join(outDir, "version.json"), JSON.stringify({ version }))
 
 console.log(
   `Workspace bundle ${version}: ${modules.length} modules, ${assets.length} assets`,

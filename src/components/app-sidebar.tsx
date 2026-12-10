@@ -252,19 +252,28 @@ function UserBadge() {
       className="flex-row items-center gap-2.5 border-t border-sidebar-border bg-sidebar px-4 pt-4"
       style={{ paddingBottom: insets.bottom + 16 }}
     >
-      <Avatar name={session.name} imageUrl={session.imageUrl} size={32} />
-      <View className="min-w-0 flex-1">
-        <Text numberOfLines={1} className="font-semibold text-sidebar-foreground">
-          {session.name}
-        </Text>
-        <Text numberOfLines={1} className="text-xs text-muted-foreground">
-          {syncStatus === "connected"
-            ? "Online"
-            : syncStatus === "reconnecting"
-              ? "Reconnecting…"
-              : "Connecting…"}
-        </Text>
-      </View>
+      <Pressable
+        onPress={() => router.push("/profile")}
+        accessibilityLabel="Profile"
+        className="min-w-0 flex-1 flex-row items-center gap-2.5 active:opacity-70"
+      >
+        <Avatar name={session.name} imageUrl={session.imageUrl} size={32} />
+        <View className="min-w-0 flex-1">
+          <Text
+            numberOfLines={1}
+            className="font-semibold text-sidebar-foreground"
+          >
+            {session.name}
+          </Text>
+          <Text numberOfLines={1} className="text-xs text-muted-foreground">
+            {syncStatus === "connected"
+              ? "Online"
+              : syncStatus === "reconnecting"
+                ? "Reconnecting…"
+                : "Connecting…"}
+          </Text>
+        </View>
+      </Pressable>
       {/* Web sign out is handled by the web auth provider */}
       {Platform.OS !== "web" && (
         <Pressable

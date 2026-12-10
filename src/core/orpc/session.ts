@@ -3,6 +3,7 @@ import type { ResponseHeadersPluginContext } from "@orpc/server/plugins"
 import type { RuntimeEnv } from "luvabase/runtime"
 import { z } from "zod"
 import { getAppErrorView, isAppError } from "../appError"
+import { getHubUrl, type HubEnv } from "../hub"
 import { getBearerToken } from "../authTokens"
 import type { CloudflareAccessEnv } from "../cloudflareAccess"
 import {
@@ -13,7 +14,8 @@ import {
 } from "../luvabase"
 
 type SessionEnv = CloudflareAccessEnv &
-  RuntimeEnv & { LUVABASE_POD_ADMIN_URL?: string }
+  RuntimeEnv &
+  HubEnv & { LUVABASE_POD_ADMIN_URL?: string }
 
 export type SessionOrpcContext = ResponseHeadersPluginContext & {
   env: SessionEnv
@@ -33,7 +35,14 @@ export const getSidebarSession = base.handler(async ({ context }) => {
     deploymentMode,
     logoutUrl:
       deploymentMode === "cloudflare" ? "/cdn-cgi/access/logout" : null,
-    luvabaseAdminUrl: env.LUVABASE_POD_ADMIN_URL || null,
+    // Where to manage (e.g. update) this workspace: Luvabase's admin, or
+    // luvachat.app for workspaces on a Cloudflare account
+    manageUrl:
+      deploymentMode === "luvabase"
+        ? env.LUVABASE_POD_ADMIN_URL || null
+        : deploymentMode === "cloudflare"
+          ? `${getHubUrl(env)}/workspaces`
+          : null,
   }
 
   try {

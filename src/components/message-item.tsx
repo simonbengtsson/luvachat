@@ -94,7 +94,7 @@ export function MessageItem({
           attachment.contentType.startsWith("image/") ? (
             <Image
               key={attachment.id}
-              source={{ uri: getAssetUrl(attachment.storageKey) }}
+              source={getAssetSource(attachment.storageKey)}
               style={{ width: 240, height: 180, borderRadius: 8, marginTop: 4 }}
               contentFit="cover"
             />
@@ -148,9 +148,14 @@ export function MessageItem({
   )
 }
 
-function getAssetUrl(storageKey: string) {
+// Native sends its bearer token, web the session cookies
+function getAssetSource(storageKey: string) {
+  const { serverUrl, token } = getCredentials()!
   const path = storageKey.split("/").map(encodeURIComponent).join("/")
-  return new URL(`/files/${path}`, getCredentials()!.serverUrl).toString()
+  return {
+    uri: new URL(`/files/${path}`, serverUrl).toString(),
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+  }
 }
 
 function MessageHtml({ html }: { html: string }) {

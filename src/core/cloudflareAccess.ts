@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server"
 import type { Member } from "luvabase/runtime"
 import { AppError } from "./appError"
 import type { User } from "./schema"
@@ -72,9 +73,13 @@ export async function getCloudflareAccessSession(
 ): Promise<CloudflareAccessSession> {
   validateCloudflareAccessSettings(env)
 
-  const token = request.headers.get("cf-access-jwt-assertion")
+  // /sync and /files bypass Access (so native bearer tokens get through), so
+  // there the web app's Access session only arrives as the cookie
+  const token =
+    request.headers.get("cf-access-jwt-assertion") ??
+    request.headers.get("cookie")?.match(/(?:^|;\s*)CF_Authorization=([^;]+)/)?.[1]
   if (!token) {
-    throw createCloudflareAccessSetupError()
+    throw new ORPCError("UNAUTHORIZED")
   }
 
   const payload = await verifyCloudflareAccessJwt(token, env)

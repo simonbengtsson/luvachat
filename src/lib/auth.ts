@@ -7,6 +7,7 @@ export type Credentials = { serverUrl: string; token: string | null }
 
 const CREDENTIALS_KEY = "credentials"
 const REDIRECT_URI = "luvachat://auth"
+const HUB_URL = "https://luvachat.app"
 
 const stored = SecureStore.getItem(CREDENTIALS_KEY)
 let credentials: Credentials | null = stored ? JSON.parse(stored) : null
@@ -33,17 +34,30 @@ export function useCredentials() {
 export async function signIn(serverUrl: string): Promise<boolean> {
   const authUrl = new URL("/auth/native", serverUrl)
   authUrl.searchParams.set("redirect_uri", REDIRECT_URI)
+  return openSignIn(authUrl.toString(), authUrl.origin)
+}
 
-  const result = await WebBrowser.openAuthSessionAsync(
-    authUrl.toString(),
-    REDIRECT_URI,
-  )
+// Opens luvachat.app, where the user picks or creates a workspace on their
+// Cloudflare account. Picking one continues to its /auth/native.
+export async function signInWithCloudflare(): Promise<boolean> {
+  return openSignIn(`${HUB_URL}/workspaces?client=native`)
+}
+
+// fallbackServer is for workspaces that don't send their address back yet
+async function openSignIn(
+  url: string,
+  fallbackServer?: string,
+): Promise<boolean> {
+  const result = await WebBrowser.openAuthSessionAsync(url, REDIRECT_URI)
   if (result.type !== "success") {
     return false
   }
 
-  const token = new URL(result.url).searchParams.get("token")!
-  const value = { serverUrl: authUrl.origin, token }
+  const params = new URL(result.url).searchParams
+  const value = {
+    serverUrl: params.get("server") ?? fallbackServer!,
+    token: params.get("token"),
+  }
   await SecureStore.setItemAsync(CREDENTIALS_KEY, JSON.stringify(value))
   setCredentials(value)
   return true

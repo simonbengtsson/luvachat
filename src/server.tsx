@@ -58,11 +58,16 @@ async function handleRequest(request: Request, env: Env) {
       ).createAuthToken(session.id)
       const redirectUrl = new URL(redirectUri)
       redirectUrl.searchParams.set("token", token)
+      // The app may not know this workspace's address yet (when it was picked
+      // on luvachat.app)
+      redirectUrl.searchParams.set("server", url.origin)
       return Response.redirect(redirectUrl.toString(), 302)
     }
 
     // Message attachments in R2
     if (url.pathname.startsWith("/files/")) {
+      // Bypasses Access like /sync, so check the session here
+      userId = (await getSession(requestWithId, env)).id
       return await serveAsset(
         env,
         decodeURIComponent(url.pathname.slice("/files/".length)),
