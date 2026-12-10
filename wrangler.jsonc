@@ -39,4 +39,26 @@
 	"observability": {
 		"enabled": true,
 	},
+	"env": {
+		// Public demo workspace for App Review (bun run deploy:demo). No Access,
+		// so it runs in demo mode with sample users
+		"demo": {
+			"workers_dev": false,
+			"routes": [{ "pattern": "demo.luvachat.app", "custom_domain": true }],
+			"r2_buckets": [
+				{
+					"binding": "MAIN_BUCKET",
+					"bucket_name": "luvachat-demo",
+				},
+			],
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "SyncObject",
+						"class_name": "SyncObject",
+					},
+				],
+			},
+		},
+	},
 }

@@ -95,6 +95,15 @@ async function handleRequest(request: Request, env: Env) {
   }
 }
 
+const INLINE_CONTENT_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/heic",
+  "image/avif",
+])
+
 async function serveAsset(env: Env, key: string, method: string) {
   if (method !== "GET" && method !== "HEAD") {
     return new Response("Method Not Allowed", { status: 405 })
@@ -108,5 +117,19 @@ async function serveAsset(env: Env, key: string, method: string) {
   object.writeHttpMetadata(headers)
   headers.set("etag", object.httpEtag)
   headers.set("content-length", String(object.size))
+  // Uploads are user content on the workspace's origin, so only plain images
+  // are shown inline. Everything else (HTML, SVG, …) downloads, so it can't
+  // run scripts with the viewer's session.
+  const contentType = headers.get("content-type") ?? ""
+  if (!INLINE_CONTENT_TYPES.has(contentType)) {
+    // Keys are attachments/<id>-<file name>
+    const fileName = key.split("/").pop()!.replace(/^[0-9a-f-]{36}-/, "")
+    headers.set(
+      "content-disposition",
+      `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    )
+  }
+  headers.set("x-content-type-options", "nosniff")
+  headers.set("content-security-policy", "sandbox; default-src 'none'")
   return new Response(method === "GET" ? object.body : null, { headers })
 }

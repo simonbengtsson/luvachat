@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/avatar"
 import { ComposerDock } from "@/components/composer-dock"
 import { MessageComposer } from "@/components/message-composer"
+import type { AttachmentInput } from "@/lib/attachments"
 import { ScreenHeader } from "@/components/screen-header"
 import { conversationsQueryKey } from "@/data/conversations"
 import { useSession, useWorkspaceMembers } from "@/data/members"
@@ -43,11 +44,18 @@ export default function NewMessageScreen() {
     .map((member) => member.name)
 
   const sendMessage = useMutation({
-    mutationFn: (enrichedHtml: string) =>
+    mutationFn: ({
+      enrichedHtml,
+      attachments,
+    }: {
+      enrichedHtml: string
+      attachments: AttachmentInput[]
+    }) =>
       orpcClient.sendDirectMessage({
         memberIds: selectedIds,
         conversationName: selectedNames.join(", "),
         enrichedHtml,
+        attachments,
       }),
     onSuccess: async ({ conversation }) => {
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
@@ -131,7 +139,9 @@ export default function NewMessageScreen() {
         <ComposerDock>
           <MessageComposer
             placeholder={`Message ${selectedNames.join(", ")}`}
-            onSend={sendMessage.mutateAsync}
+            onSend={(enrichedHtml, attachments) =>
+              sendMessage.mutateAsync({ enrichedHtml, attachments })
+            }
           />
         </ComposerDock>
       )}

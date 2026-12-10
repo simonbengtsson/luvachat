@@ -3,6 +3,7 @@ import {
   useNativeConversationMenu,
 } from "@/components/conversation-menu"
 import { MessageComposer } from "@/components/message-composer"
+import type { AttachmentInput } from "@/lib/attachments"
 import { ScreenHeader } from "@/components/screen-header"
 import { MessageList } from "@/components/message-list"
 import {
@@ -38,10 +39,17 @@ export default function ConversationScreen() {
   const messages = messagesQuery.data?.messages ?? []
 
   const sendMessage = useMutation({
-    mutationFn: (enrichedHtml: string) =>
+    mutationFn: ({
+      enrichedHtml,
+      attachments,
+    }: {
+      enrichedHtml: string
+      attachments: AttachmentInput[]
+    }) =>
       orpcClient.sendMessage({
         conversationId,
         enrichedHtml,
+        attachments,
       }),
     onSuccess: (message) => applyMessageCreatedToCache(queryClient, message),
   })
@@ -88,7 +96,9 @@ export default function ConversationScreen() {
         composer={
           <MessageComposer
             placeholder={title ? `Message ${title}` : "Message"}
-            onSend={sendMessage.mutateAsync}
+            onSend={(enrichedHtml, attachments) =>
+              sendMessage.mutateAsync({ enrichedHtml, attachments })
+            }
           />
         }
       />

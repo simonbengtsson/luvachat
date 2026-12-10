@@ -1,4 +1,5 @@
 import { MessageComposer } from "@/components/message-composer"
+import type { AttachmentInput } from "@/lib/attachments"
 import { ScreenHeader } from "@/components/screen-header"
 import { MessageList } from "@/components/message-list"
 import { useConversationTitle } from "@/data/conversations"
@@ -25,11 +26,18 @@ export default function ThreadScreen() {
   )
 
   const sendReply = useMutation({
-    mutationFn: (enrichedHtml: string) =>
+    mutationFn: ({
+      enrichedHtml,
+      attachments,
+    }: {
+      enrichedHtml: string
+      attachments: AttachmentInput[]
+    }) =>
       orpcClient.sendMessage({
         conversationId,
         threadRootMessageId: messageId,
         enrichedHtml,
+        attachments,
       }),
     onSuccess: (message) => applyMessageCreatedToCache(queryClient, message),
   })
@@ -61,7 +69,9 @@ export default function ThreadScreen() {
         composer={
           <MessageComposer
             placeholder="Reply in thread"
-            onSend={sendReply.mutateAsync}
+            onSend={(enrichedHtml, attachments) =>
+              sendReply.mutateAsync({ enrichedHtml, attachments })
+            }
           />
         }
       />

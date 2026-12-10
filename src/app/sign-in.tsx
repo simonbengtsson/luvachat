@@ -18,6 +18,9 @@ const devServerUrl = __DEV__
 
 export default function SignInScreen() {
   const [serverUrl, setServerUrl] = useState(devServerUrl)
+  // For self-hosted workspaces on other addresses (and App Review's demo
+  // workspace), so it's tucked away
+  const [showAddress, setShowAddress] = useState(__DEV__)
   const [pending, setPending] = useState<"cloudflare" | "address">()
   const insets = useSafeAreaInsets()
 
@@ -60,33 +63,55 @@ export default function SignInScreen() {
         Pick a workspace on your Cloudflare account or create a new one
       </Text>
 
-      <Text className="mt-8 text-sm font-medium text-foreground">
-        Or enter a workspace address
-      </Text>
-      <TextInput
-        className="rounded-lg border border-input px-3.5 py-3 text-base text-foreground"
-        value={serverUrl}
-        onChangeText={setServerUrl}
-        placeholder="https://chat.example.com"
-        placeholderClassName="text-muted-foreground"
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        onSubmitEditing={() => run("address", () => signIn(serverUrl.trim()))}
-      />
-      <Pressable
-        className="items-center rounded-lg border border-input py-3.5 disabled:opacity-50"
-        onPress={() => run("address", () => signIn(serverUrl.trim()))}
-        disabled={pending !== undefined || !serverUrl.trim()}
-      >
-        {pending === "address" ? (
-          <ActivityIndicator />
-        ) : (
-          <Text className="text-base font-semibold text-foreground">
-            Sign in
+      {showAddress ? (
+        <>
+          <Text className="mt-8 text-sm font-medium text-foreground">
+            Workspace address
           </Text>
-        )}
-      </Pressable>
+          <TextInput
+            className="rounded-lg border border-input px-3.5 py-3 text-base text-foreground"
+            value={serverUrl}
+            onChangeText={setServerUrl}
+            placeholder="chat.example.com"
+            placeholderClassName="text-muted-foreground"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            autoFocus={!__DEV__}
+            onSubmitEditing={() =>
+              run("address", () => signIn(toUrl(serverUrl)))
+            }
+          />
+          <Pressable
+            className="items-center rounded-lg border border-input py-3.5 disabled:opacity-50"
+            onPress={() => run("address", () => signIn(toUrl(serverUrl)))}
+            disabled={pending !== undefined || !serverUrl.trim()}
+          >
+            {pending === "address" ? (
+              <ActivityIndicator />
+            ) : (
+              <Text className="text-base font-semibold text-foreground">
+                Sign in
+              </Text>
+            )}
+          </Pressable>
+        </>
+      ) : (
+        <Pressable
+          onPress={() => setShowAddress(true)}
+          className="mt-8 items-center py-2 active:opacity-70"
+        >
+          <Text className="text-sm text-muted-foreground">
+            Have a workspace address?
+          </Text>
+        </Pressable>
+      )}
     </View>
   )
+}
+
+// Allows typing just the host, like demo.luvachat.app
+function toUrl(address: string) {
+  const trimmed = address.trim()
+  return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`
 }

@@ -1,21 +1,32 @@
 import { Avatar } from "@/components/avatar"
 import { useWorkspaceMembers } from "@/data/members"
+import {
+  pickImages,
+  takePhoto,
+  toAttachmentInput,
+  type AttachmentInput,
+  type PickedAttachment,
+} from "@/lib/attachments"
 import { useEnrichedHtmlStyle } from "@/lib/enriched-html-style"
 import { iconWithClassName } from "@/lib/icons"
 import { useThemeColors } from "@/lib/theme"
 import { cn } from "@/lib/utils"
+import { Image } from "expo-image"
 import {
   BoldIcon,
+  CameraIcon,
   CodeIcon,
+  ImageIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
   SendHorizontalIcon,
   StrikethroughIcon,
+  XIcon,
   type LucideIcon,
 } from "lucide-react-native"
 import { useRef, useState } from "react"
-import { Platform, Pressable, Text, View } from "react-native"
+import { Platform, Pressable, ScrollView, Text, View } from "react-native"
 import {
   EnrichedTextInput,
   type EnrichedTextInputInstance,
@@ -24,12 +35,15 @@ import {
 
 for (const icon of [
   BoldIcon,
+  CameraIcon,
   CodeIcon,
+  ImageIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
   SendHorizontalIcon,
   StrikethroughIcon,
+  XIcon,
 ]) {
   iconWithClassName(icon)
 }
@@ -43,10 +57,16 @@ export function MessageComposer({
   onSend,
 }: {
   placeholder: string
-  onSend: (enrichedHtml: string) => Promise<unknown>
+  onSend: (
+    enrichedHtml: string,
+    attachments: AttachmentInput[],
+  ) => Promise<unknown>
 }) {
   const inputRef = useRef<EnrichedTextInputInstance>(null)
   const [isEmpty, setIsEmpty] = useState(true)
+  const [attachments, setAttachments] = useState<PickedAttachment[]>([])
+  const [isSending, setIsSending] = useState(false)
+  const canSend = (!isEmpty || attachments.length > 0) && !isSending
   const [styleState, setStyleState] = useState<OnChangeStateEvent>()
   // Text typed after @, or null when not mentioning
   const [mentionQuery, setMentionQuery] = useState<string | null>(null)
@@ -55,15 +75,27 @@ export function MessageComposer({
 
   async function send() {
     const input = inputRef.current
-    if (isEmpty || !input) return
-    const html = await input.getHTML()
+    if (!canSend || !input) return
+    const html = isEmpty ? "" : await input.getHTML()
+    const sending = attachments
     input.setValue("")
+    setAttachments([])
+    // Uploads take a moment, so block sending them twice
+    setIsSending(sending.length > 0)
     try {
-      await onSend(html)
+      await onSend(html, await Promise.all(sending.map(toAttachmentInput)))
     } catch (error) {
       input.setValue(html)
+      setAttachments(sending)
       throw error
+    } finally {
+      setIsSending(false)
     }
+  }
+
+  async function addAttachments(pick: () => Promise<PickedAttachment[]>) {
+    const picked = await pick()
+    setAttachments((current) => [...current, ...picked])
   }
 
   const formatButtons: {
@@ -124,6 +156,36 @@ export function MessageComposer({
           }}
         />
       )}
+      {attachments.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="mb-2"
+          contentContainerClassName="gap-2"
+        >
+          {attachments.map((attachment) => (
+            <View key={attachment.uri}>
+              <Image
+                source={{ uri: attachment.uri }}
+                style={{ width: 64, height: 64, borderRadius: 8 }}
+                contentFit="cover"
+              />
+              <Pressable
+                onPress={() =>
+                  setAttachments((current) =>
+                    current.filter((item) => item !== attachment),
+                  )
+                }
+                accessibilityLabel={`Remove ${attachment.fileName}`}
+                hitSlop={8}
+                className="absolute right-1 top-1 size-5 items-center justify-center rounded-full bg-black/60"
+              >
+                <XIcon size={12} className="text-white" />
+              </Pressable>
+            </View>
+          ))}
+        </ScrollView>
+      )}
       <View className="flex-row items-end gap-2">
         <View className="min-h-10 flex-1 justify-center rounded-2xl border border-input px-3.5 py-2">
           <EnrichedTextInput
@@ -150,9 +212,9 @@ export function MessageComposer({
         <Pressable
           className={cn(
             "size-10 items-center justify-center rounded-full bg-primary",
-            isEmpty && "opacity-40",
+            !canSend && "opacity-40",
           )}
-          disabled={isEmpty}
+          disabled={!canSend}
           onPress={send}
           accessibilityLabel="Send message"
         >
@@ -160,6 +222,23 @@ export function MessageComposer({
         </Pressable>
       </View>
       <View className="mt-1.5 flex-row gap-1">
+        <Pressable
+          accessibilityLabel="Add photos"
+          onPress={() => addAttachments(pickImages)}
+          className="rounded-md p-1.5 active:bg-accent"
+        >
+          <ImageIcon size={18} className="text-muted-foreground" />
+        </Pressable>
+        {Platform.OS !== "web" && (
+          <Pressable
+            accessibilityLabel="Take photo"
+            onPress={() => addAttachments(takePhoto)}
+            className="rounded-md p-1.5 active:bg-accent"
+          >
+            <CameraIcon size={18} className="text-muted-foreground" />
+          </Pressable>
+        )}
+        <View className="mx-1 my-1.5 w-px bg-border" />
         {formatButtons.map(({ icon: Icon, label, isActive, onPress }) => (
           <Pressable
             key={label}

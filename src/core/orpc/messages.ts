@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer"
 import { z } from "zod"
 import { base } from "./context"
 import { getOrCreateDirectConversation } from "./conversations"
@@ -11,7 +12,23 @@ import {
   toggleReactionForMessage,
 } from "./services/messages"
 
-const attachmentFileSchema = z.custom<File>((value) => value instanceof File)
+// Web sends Files, native base64 (React Native can't send Files through
+// oRPC). Up to about 10 MB per file.
+const attachmentFileSchema = z.union([
+  z.custom<File>((value) => value instanceof File),
+  z
+    .object({
+      fileName: z.string().min(1),
+      contentType: z.string(),
+      base64: z.string().max(14_000_000),
+    })
+    .transform(
+      ({ fileName, contentType, base64 }) =>
+        new File([Buffer.from(base64, "base64")], fileName, {
+          type: contentType,
+        }),
+    ),
+])
 const directConversationMembersInputSchema = z.object({
   memberIds: z.array(z.string().min(1)).min(1),
 })
