@@ -64,7 +64,7 @@ export async function handleWorkspacePages(
   if (!token) {
     return url.pathname === "/api/workspaces"
       ? Response.json({ error: "Signed out" }, { status: 401 })
-      : Response.redirect(`${url.origin}/connect`, 302)
+      : signInPage()
   }
 
   const readAsset = (path: string) =>
@@ -237,6 +237,36 @@ async function listWorkspaces(
       }),
   )
   return workspaces.filter((workspace) => workspace !== null)
+}
+
+// Explains why we need Cloudflare and what the sign-in allows before
+// sending the user to Cloudflare's consent page (/connect)
+function signInPage() {
+  const permissions = [
+    ["Create and update Workers", "Runs your workspace's server and web app."],
+    ["Create R2 buckets", "Stores files people share in the workspace."],
+    [
+      "Set up Cloudflare Access",
+      "Only members of your Cloudflare account can sign in to the workspace.",
+    ],
+    ["Read your account details", "Lists your accounts and workspaces here."],
+  ]
+  return page(
+    "Sign in with Cloudflare",
+    `<section class="card">
+      <h2>Luvachat runs on your own Cloudflare account</h2>
+      <p class="hint">Sign in with Cloudflare to create a workspace or update one you already have. Everything runs in your account, and your messages and files stay there.</p>
+      <p class="perms-title">Luvachat will be able to</p>
+      <ul class="steps perms">${permissions
+        .map(
+          ([label, reason]) =>
+            `<li><span>✓</span><div><div>${label}</div><small>${reason}</small></div></li>`,
+        )
+        .join("")}</ul>
+      <div class="buttons"><a class="btn btn-primary" href="/connect">Sign in with Cloudflare</a></div>
+      <p class="hint">Cloudflare asks you to approve this. Luvachat doesn't store your sign-in on its servers: it's kept in your browser for an hour.</p>
+    </section>`,
+  )
 }
 
 // Versions are the git commit of the bundle, with "-dirty.<content hash>"

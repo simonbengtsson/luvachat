@@ -197,6 +197,9 @@ export function page(title: string, body: string) {
       .steps .running > span { border-top-color: hsl(var(--foreground)); animation: spin 0.8s linear infinite; }
       .steps .done > span { border-color: transparent; background: hsl(var(--ok)); color: hsl(var(--background)); }
       .steps .failed > span { border-color: transparent; background: hsl(var(--destructive)); color: #fff; }
+      .perms-title { margin: 24px 0 0; font-weight: 500; }
+      .perms { margin-top: 4px; }
+      .perms li > span { border-color: transparent; background: hsl(var(--accent)); }
       @keyframes spin { to { transform: rotate(360deg); } }
       #result .hint { margin: 16px 0 0; }
       .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
