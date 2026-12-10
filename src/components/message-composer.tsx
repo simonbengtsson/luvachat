@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/avatar"
 import { useWorkspaceMembers } from "@/data/members"
 import {
+  pickFiles,
   pickImages,
   takePhoto,
   toAttachmentInput,
@@ -16,10 +17,12 @@ import {
   BoldIcon,
   CameraIcon,
   CodeIcon,
+  FileIcon,
   ImageIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
+  PaperclipIcon,
   SendHorizontalIcon,
   StrikethroughIcon,
   XIcon,
@@ -37,10 +40,12 @@ for (const icon of [
   BoldIcon,
   CameraIcon,
   CodeIcon,
+  FileIcon,
   ImageIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
+  PaperclipIcon,
   SendHorizontalIcon,
   StrikethroughIcon,
   XIcon,
@@ -165,11 +170,23 @@ export function MessageComposer({
         >
           {attachments.map((attachment) => (
             <View key={attachment.uri}>
-              <Image
-                source={{ uri: attachment.uri }}
-                style={{ width: 64, height: 64, borderRadius: 8 }}
-                contentFit="cover"
-              />
+              {attachment.contentType.startsWith("image/") ? (
+                <Image
+                  source={{ uri: attachment.uri }}
+                  style={{ width: 64, height: 64, borderRadius: 8 }}
+                  contentFit="cover"
+                />
+              ) : (
+                <View className="h-16 w-40 flex-row items-center gap-2 rounded-lg border border-border px-2.5 pr-7">
+                  <FileIcon size={18} className="text-muted-foreground" />
+                  <Text
+                    numberOfLines={2}
+                    className="shrink text-xs text-foreground"
+                  >
+                    {attachment.fileName}
+                  </Text>
+                </View>
+              )}
               <Pressable
                 onPress={() =>
                   setAttachments((current) =>
@@ -228,6 +245,13 @@ export function MessageComposer({
           className="rounded-md p-1.5 active:bg-accent"
         >
           <ImageIcon size={18} className="text-muted-foreground" />
+        </Pressable>
+        <Pressable
+          accessibilityLabel="Attach files"
+          onPress={() => addAttachments(pickFiles)}
+          className="rounded-md p-1.5 active:bg-accent"
+        >
+          <PaperclipIcon size={18} className="text-muted-foreground" />
         </Pressable>
         {Platform.OS !== "web" && (
           <Pressable

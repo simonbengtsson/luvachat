@@ -50,7 +50,8 @@
           "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can share photos in messages.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
