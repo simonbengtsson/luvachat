@@ -8,7 +8,7 @@ export type Credentials = { serverUrl: string; token: string | null }
 
 const CREDENTIALS_KEY = "credentials"
 const REDIRECT_URI = "luvachat://auth"
-const HUB_URL = "https://luvachat.flown.io"
+const HUB_URL = "https://luvaflare.flown.io"
 
 // The iOS keychain survives reinstalls but app files don't, so a missing
 // marker means a fresh install that should start signed out
@@ -49,7 +49,7 @@ export async function signIn(serverUrl: string): Promise<boolean> {
 // Opens the hub (luvaflare), where the user picks or creates a workspace on their
 // Cloudflare account. Picking one continues to its /auth/native.
 export async function signInWithCloudflare(): Promise<boolean> {
-  return openSignIn(`${HUB_URL}/workspaces?client=native`)
+  return openSignIn(`${HUB_URL}/?native=luvachat`)
 }
 
 // fallbackServer is for workspaces that don't send their address back yet

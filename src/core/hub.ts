@@ -4,5 +4,5 @@
 export type HubEnv = { LUVACHAT_HUB_URL?: string }
 
 export function getHubUrl(env: HubEnv) {
-  return env.LUVACHAT_HUB_URL ?? "https://luvachat.flown.io"
+  return env.LUVACHAT_HUB_URL ?? "https://luvaflare.flown.io"
 }

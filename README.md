@@ -1,6 +1,6 @@
 # Luvachat
 
-<a target="_blank" href="https://luvachat.flown.io/workspaces"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
+<a target="_blank" href="https://luvaflare.flown.io"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
 
 🌎 Team messaging with channels, DMs, threads, and search.<br>
 💬 Rich text messages, emoji reactions, file attachments, and push notifications.<br>
@@ -14,7 +14,7 @@ Luvachat is your self-hostable team chat app. Think Slack, but smaller and built
 
 ## Getting started
 
-The easiest way to run Luvachat on your own Cloudflare account is [Luvaflare](https://luvachat.flown.io/workspaces): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
+The easiest way to run Luvachat on your own Cloudflare account is [Luvaflare](https://luvaflare.flown.io): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
 
 Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android with "Set up with Cloudflare" or by entering that URL.
 
@@ -48,7 +48,7 @@ bun run dev
 
 Build and install the iOS or Android development build once with `bun run ios` / `bun run android`. It then connects to the running dev server. Run a single part with `bun run dev:worker` or `bun run start`.
 
-Workspace setup with Cloudflare OAuth and the push notification relay live in [Luvaflare](https://luvachat.flown.io/workspaces), the hub shared with the other Luva apps. Its `bun run deploy` builds the workspace bundle from this repo and deploys it.
+Workspace setup with Cloudflare OAuth and the push notification relay live in [Luvaflare](https://luvaflare.flown.io), the hub shared with the other Luva apps. Its `bun run deploy` builds the workspace bundle from this repo and deploys it.
 
 ## Contributions
 

@@ -46,7 +46,7 @@ export const getSidebarSession = base.handler(async ({ context }) => {
       deploymentMode === "luvabase"
         ? env.LUVABASE_POD_ADMIN_URL || null
         : deploymentMode === "cloudflare"
-          ? `${getHubUrl(env)}/workspaces`
+          ? getHubUrl(env)
           : null,
   }
 

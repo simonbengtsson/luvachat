@@ -42,7 +42,7 @@ export async function deliverApnsNotification(
   }
 
   const response = await fetch(
-    new URL("/push/apns", getHubUrl(env)),
+    new URL("/luvachat/push/apns", getHubUrl(env)),
     {
       method: "POST",
       headers: { "content-type": "application/json" },
