@@ -31,7 +31,7 @@ export const getSession = base.handler(({ context }) =>
 export const getSidebarSession = base.handler(async ({ context }) => {
   const { request, env } = context
   const deploymentMode = getDeploymentMode(request, env)
-  // Workspaces set up on luvachat.app live at luvachat-<slug>.*.workers.dev
+  // Workspaces set up on the hub live at luvachat-<slug>.*.workers.dev
   const hostLabel = new URL(request.url).hostname.split(".")[0]
   const result = {
     deploymentMode,
@@ -41,7 +41,7 @@ export const getSidebarSession = base.handler(async ({ context }) => {
     logoutUrl:
       deploymentMode === "cloudflare" ? "/cdn-cgi/access/logout" : null,
     // Where to manage (e.g. update) this workspace: Luvabase's admin, or
-    // luvachat.app for workspaces on a Cloudflare account
+    // the hub for workspaces on a Cloudflare account
     manageUrl:
       deploymentMode === "luvabase"
         ? env.LUVABASE_POD_ADMIN_URL || null

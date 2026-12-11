@@ -8,7 +8,7 @@ export type Credentials = { serverUrl: string; token: string | null }
 
 const CREDENTIALS_KEY = "credentials"
 const REDIRECT_URI = "luvachat://auth"
-const HUB_URL = "https://luvachat.app"
+const HUB_URL = "https://luvachat.flown.io"
 
 // The iOS keychain survives reinstalls but app files don't, so a missing
 // marker means a fresh install that should start signed out
@@ -46,7 +46,7 @@ export async function signIn(serverUrl: string): Promise<boolean> {
   return openSignIn(authUrl.toString(), authUrl.origin)
 }
 
-// Opens luvachat.app, where the user picks or creates a workspace on their
+// Opens the hub (luvaflare), where the user picks or creates a workspace on their
 // Cloudflare account. Picking one continues to its /auth/native.
 export async function signInWithCloudflare(): Promise<boolean> {
   return openSignIn(`${HUB_URL}/workspaces?client=native`)

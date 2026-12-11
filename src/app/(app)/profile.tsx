@@ -115,7 +115,7 @@ export default function ProfileScreen() {
             </Text>
             <Pressable
               // An auth session like signing in, so it shares that
-              // luvachat.app session (openBrowserAsync has its own cookies
+              // hub session (openBrowserAsync has its own cookies
               // on iOS), and a new tab on web
               onPress={() =>
                 Platform.OS === "web"
@@ -131,7 +131,7 @@ export default function ProfileScreen() {
             <Text className="text-sm text-muted-foreground">
               {sidebar.deploymentMode === "luvabase"
                 ? "Opens your Luvabase admin."
-                : "Update to the latest version or create another workspace on luvachat.app."}
+                : "Update to the latest version or create another workspace."}
             </Text>
           </>
         )}

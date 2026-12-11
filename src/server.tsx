@@ -59,7 +59,7 @@ async function handleRequest(request: Request, env: Env) {
       const redirectUrl = new URL(redirectUri)
       redirectUrl.searchParams.set("token", token)
       // The app may not know this workspace's address yet (when it was picked
-      // on luvachat.app)
+      // on the hub)
       redirectUrl.searchParams.set("server", url.origin)
       return Response.redirect(redirectUrl.toString(), 302)
     }

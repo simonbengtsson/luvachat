@@ -3,7 +3,7 @@ import type { DevicePushTokenRecord } from "./schema"
 
 // Optional secrets for sending directly to APNs. Self-hosted workspaces don't
 // have them (only the app's publisher can sign pushes for the published app),
-// so they relay through the Luvachat hub (src/hub) instead.
+// so they relay through the hub (luvaflare) instead.
 export type ApnsSecrets = {
   // APNs auth key from the Apple Developer portal (Keys → Apple Push Notifications service)
   APNS_KEY_ID?: string

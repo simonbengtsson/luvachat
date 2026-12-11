@@ -23,7 +23,7 @@ export async function signIn(_serverUrl: string): Promise<boolean> {
   return true
 }
 
-// On web, workspaces are picked on luvachat.app before reaching the app
+// On web, workspaces are picked on the hub before reaching the app
 export async function signInWithCloudflare(): Promise<boolean> {
   return true
 }

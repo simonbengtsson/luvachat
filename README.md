@@ -1,6 +1,6 @@
 # Luvachat
 
-<a target="_blank" href="https://luvachat.app/workspaces"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
+<a target="_blank" href="https://luvachat.flown.io/workspaces"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
 
 🌎 Team messaging with channels, DMs, threads, and search.<br>
 💬 Rich text messages, emoji reactions, file attachments, and push notifications.<br>
@@ -14,7 +14,7 @@ Luvachat is your self-hostable team chat app. Think Slack, but smaller and built
 
 ## Getting started
 
-The easiest way to run Luvachat on your own Cloudflare account is [luvachat.app](https://luvachat.app/workspaces): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
+The easiest way to run Luvachat on your own Cloudflare account is [Luvaflare](https://luvachat.flown.io/workspaces): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
 
 Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android with "Set up with Cloudflare" or by entering that URL.
 
@@ -39,16 +39,16 @@ Luvachat is an Expo app (iOS, Android and web) with a real-time sync and persist
 
 ## Development
 
-Run it locally in demo mode. `bun run dev` starts the worker (port 3000), the hub (port 8787) and the Expo dev server (web on port 8081) together:
+Run it locally in demo mode. `bun run dev` starts the worker (port 3000) and the Expo dev server (web on port 8081) together:
 
 ```bash
 bun install
 bun run dev
 ```
 
-Build and install the iOS or Android development build once with `bun run ios` / `bun run android`. It then connects to the running dev server. Run a single part with `bun run dev:worker`, `bun run dev:hub` or `bun run start`.
+Build and install the iOS or Android development build once with `bun run ios` / `bun run android`. It then connects to the running dev server. Run a single part with `bun run dev:worker` or `bun run start`.
 
-`src/hub` is the worker behind luvachat.app: the landing page, workspace setup with Cloudflare OAuth and the push notification relay. `bun run deploy:hub` builds the workspace bundle it installs (`scripts/build-workspace-bundle.ts`) and deploys it. Signing in to the local hub needs `CLOUDFLARE_CLIENT_SECRET` in `src/hub/.dev.vars`.
+Workspace setup with Cloudflare OAuth and the push notification relay live in [Luvaflare](https://luvachat.flown.io/workspaces), the hub shared with the other Luva apps. Its `bun run deploy` builds the workspace bundle from this repo and deploys it.
 
 ## Contributions
 

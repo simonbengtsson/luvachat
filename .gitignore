@@ -35,6 +35,3 @@ expo-env.d.ts
 *.mobileprovision
 *.pem
 /.tanstack
-
-# Built by scripts/build-workspace-bundle.ts
-/src/hub/public/workspace
