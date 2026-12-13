@@ -1,19 +1,21 @@
 import { getHubUrl, type HubEnv } from "./hub"
 import type { DevicePushTokenRecord } from "./schema"
 
-// Optional secrets for sending directly to APNs. Self-hosted workspaces don't
-// have them (only the app's publisher can sign pushes for the published app),
-// so they relay through the hub (luvaflare) instead.
+// Optional secrets for sending directly to APNs, for example from a fork that
+// publishes its own build of the app. Without them pushes relay through the hub
+// (luvaflare), which can only sign for the published Luvachat app.
 export type ApnsSecrets = {
   // APNs auth key from the Apple Developer portal (Keys → Apple Push Notifications service)
   APNS_KEY_ID?: string
   APNS_TEAM_ID?: string
   // Contents of the .p8 file
   APNS_PRIVATE_KEY?: string
+  // Bundle identifier of your build of the app (ios.bundleIdentifier in app.json)
+  APNS_TOPIC?: string
 }
 
-// Bundle identifier of the native app (app.json)
-const APNS_TOPIC = "com.luvabase.luvachat"
+// Bundle identifier of the published app
+const DEFAULT_APNS_TOPIC = "com.luvabase.luvachat"
 
 export type ApnsPayload = {
   title: string
@@ -78,7 +80,7 @@ export async function sendApnsNotification(
     method: "POST",
     headers: {
       authorization: `bearer ${await getApnsJwt(secrets as Required<ApnsSecrets>)}`,
-      "apns-topic": APNS_TOPIC,
+      "apns-topic": secrets.APNS_TOPIC ?? DEFAULT_APNS_TOPIC,
       "apns-push-type": "alert",
       "apns-priority": "10",
       "content-type": "application/json",

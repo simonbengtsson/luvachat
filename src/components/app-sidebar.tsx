@@ -5,7 +5,11 @@ import {
   isConversationUnread,
   useConversations,
 } from "@/data/conversations"
-import { useMembersById, useSession } from "@/data/members"
+import {
+  useMembersById,
+  useSession,
+  useWorkspaceMembers,
+} from "@/data/members"
 import { useSyncConnectionStatus } from "@/data/sync"
 import { useHasUnreadThreads } from "@/data/threads"
 import type { EnrichedConversation } from "@/data/types"
@@ -31,7 +35,14 @@ import {
   type LucideIcon,
 } from "lucide-react-native"
 import type { ReactNode } from "react"
-import { Platform, Pressable, ScrollView, Text, View } from "react-native"
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 for (const icon of [
@@ -46,18 +57,38 @@ for (const icon of [
   iconWithClassName(icon)
 }
 
-// Navigation, channels and direct messages. The start page on mobile
+function useSidebarSession() {
+  // Loaded by the app layout
+  return useQuery({
+    queryKey: ["sidebar-session"],
+    queryFn: () => orpcClient.getSidebarSession(),
+  })
+}
+
+// Navigation, channels, groups and members. The start page on mobile
 // ("page", titled by the stack header) and a fixed sidebar on wide screens.
 export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const { data: conversations = [] } = useConversations()
+  const { data: members = [] } = useWorkspaceMembers()
   const membersById = useMembersById()
+  const { data: sidebar } = useSidebarSession()
   const { data: hasUnreadThreads } = useHasUnreadThreads()
   const { data: hasUnreadActivity } = useHasUnreadActivity()
 
   const channels = conversations.filter((item) => item.type === "channel")
-  const directMessages = conversations.filter((item) => item.type !== "channel")
+  const groups = conversations.filter((item) => item.type === "group")
+  // Members open their direct conversation, or a new message to them
+  const directConversationsByMemberId = new Map(
+    conversations
+      .filter((item) => item.type === "direct")
+      .map((item) => [
+        item.memberIds.find((id) => id !== session?.id) ?? session?.id,
+        item,
+      ]),
+  )
+  const otherMembers = members.filter((member) => member.id !== session?.id)
 
   function renderConversation(conversation: EnrichedConversation) {
     const name = session
@@ -144,11 +175,51 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
             label="Add Channel"
           />
         </SidebarSection>
-        {directMessages.length > 0 && (
-          <SidebarSection title="Direct messages">
-            {directMessages.map(renderConversation)}
+        {groups.length > 0 && (
+          <SidebarSection title="Groups">
+            {groups.map(renderConversation)}
           </SidebarSection>
         )}
+        <SidebarSection title="Members">
+          {otherMembers.map((member) => {
+            const conversation = directConversationsByMemberId.get(member.id)
+            return (
+              <SidebarItem
+                key={member.id}
+                href={
+                  conversation
+                    ? {
+                        pathname: "/c/[conversationId]",
+                        params: { conversationId: conversation.id },
+                      }
+                    : { pathname: "/new", params: { members: member.id } }
+                }
+                isSelected={
+                  conversation
+                    ? pathname.startsWith(`/c/${conversation.id}`)
+                    : false
+                }
+                isUnread={conversation && isConversationUnread(conversation)}
+                icon={
+                  <Avatar
+                    name={member.name}
+                    imageUrl={member.imageUrl}
+                    size={20}
+                  />
+                }
+                label={member.name}
+              />
+            )
+          })}
+          {sidebar?.addMemberUrl && (
+            <SidebarItem
+              onPress={() => Linking.openURL(sidebar.addMemberUrl!)}
+              isSelected={false}
+              icon={<PlusIcon size={18} className="text-muted-foreground" />}
+              label="Add Member"
+            />
+          )}
+        </SidebarSection>
         <EnableNotificationsCard />
       </ScrollView>
       <UserBadge />
@@ -181,12 +252,14 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
 
 function SidebarItem({
   href,
+  onPress,
   isSelected,
   isUnread,
   icon,
   label,
 }: {
-  href: Href
+  href?: Href
+  onPress?: () => void
   isSelected: boolean
   isUnread?: boolean
   icon: ReactNode
@@ -196,7 +269,7 @@ function SidebarItem({
 
   return (
     <Pressable
-      onPress={() => router.push(href)}
+      onPress={onPress ?? (() => router.push(href!))}
       className={cn(
         "mb-0.5 flex-row items-center gap-2.5 rounded-lg px-2 active:bg-sidebar-active web:hover:bg-sidebar-accent",
         // Touch screens need a taller target than the desktop sidebar
@@ -246,11 +319,7 @@ function UserBadge() {
   const { data: session } = useSession()
   const syncStatus = useSyncConnectionStatus()
   const insets = useSafeAreaInsets()
-  // Loaded by the app layout
-  const { data: sidebar } = useQuery({
-    queryKey: ["sidebar-session"],
-    queryFn: () => orpcClient.getSidebarSession(),
-  })
+  const { data: sidebar } = useSidebarSession()
 
   if (!session) return null
 

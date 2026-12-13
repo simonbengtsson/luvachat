@@ -29,6 +29,15 @@ To restrict access, go to the worker in the Cloudflare dashboard -> domains -> c
 
 Cloudflare Access decides who can use the app: everyone allowed by the Access policy becomes a member when they first sign in, and is asked for a name if Access doesn't provide one. By default the policy only allows the currently logged in Cloudflare user. Click Manage policy to change it, for example with the "Cloudflare Account Member" selector (requires the Cloudflare identity provider) to give everyone on your Cloudflare account access.
 
+### Push notifications
+
+By default the worker sends iOS push notifications through the Luvaflare relay, which signs them for the published Luvachat app. To build and publish your own version of the app, change `ios.bundleIdentifier` and `ios.appleTeamId` in `app.json`, and create an APNs key in the Apple Developer portal (Certificates, Identifiers & Profiles -> Keys -> Apple Push Notifications service). Then add these secrets to the worker, which will then send to APNs directly instead of through the relay:
+
+- `APNS_KEY_ID`: The key ID
+- `APNS_TEAM_ID`: Your Apple Developer team ID
+- `APNS_PRIVATE_KEY`: The contents of the downloaded .p8 file
+- `APNS_TOPIC`: Your bundle identifier (defaults to `com.luvabase.luvachat`)
+
 ## Stack
 
 Luvachat is an Expo app (iOS, Android and web) with a real-time sync and persistence layer on Cloudflare Durable Objects.
@@ -59,3 +68,7 @@ Very much welcome! The goal is to keep Luvachat focused and easy to self-host, b
 - Message editing and deletion
 - Workspace administration screens
 - Improved thread and conversation summaries
+
+## License
+
+MIT

@@ -10,7 +10,7 @@ import { iconWithClassName } from "@/lib/icons"
 import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { orpcClient } from "@/lib/orpc"
 import { useMutation } from "@tanstack/react-query"
-import { router, Stack } from "expo-router"
+import { router, Stack, useLocalSearchParams } from "expo-router"
 import { CheckIcon } from "lucide-react-native"
 import { useState } from "react"
 import {
@@ -26,14 +26,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 iconWithClassName(CheckIcon)
 
 // Pick members to message. Sending finds or creates the direct/group
-// conversation on the server and opens it.
+// conversation on the server and opens it. `members` (comma separated ids)
+// preselects people, e.g. from the sidebar's member list.
 export default function NewMessageScreen() {
+  const { members } = useLocalSearchParams<{ members?: string }>()
+  // Wide screens keep the route mounted, so remount to pick up new params
+  return <NewMessage key={members} initialMemberIds={members?.split(",") ?? []} />
+}
+
+function NewMessage({ initialMemberIds }: { initialMemberIds: string[] }) {
   const isWide = useIsWideLayout()
   const insets = useSafeAreaInsets()
   const { data: session } = useSession()
   const { data: members = [] } = useWorkspaceMembers()
   const [filter, setFilter] = useState("")
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selectedIds, setSelectedIds] = useState(initialMemberIds)
 
   const otherMembers = members.filter((member) => member.id !== session?.id)
   const visibleMembers = otherMembers.filter((member) =>

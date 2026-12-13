@@ -48,6 +48,14 @@ export const getSidebarSession = base.handler(async ({ context }) => {
         : deploymentMode === "cloudflare"
           ? getHubUrl(env)
           : null,
+    // Where to let more people in: the Access app's policy in Zero Trust
+    // (workspaces from the hub allow members of the Cloudflare account)
+    addMemberUrl:
+      deploymentMode === "luvabase"
+        ? env.LUVABASE_POD_ADMIN_URL || null
+        : deploymentMode === "cloudflare"
+          ? "https://one.dash.cloudflare.com/"
+          : null,
   }
 
   try {
