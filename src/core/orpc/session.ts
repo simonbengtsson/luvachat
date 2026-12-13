@@ -3,6 +3,7 @@ import type { ResponseHeadersPluginContext } from "@orpc/server/plugins"
 import type { RuntimeEnv } from "luvabase/runtime"
 import { z } from "zod"
 import { getAppErrorView, isAppError } from "../appError"
+import { getBucket } from "../bucket"
 import { getHubUrl, type HubEnv } from "../hub"
 import { getBearerToken } from "../authTokens"
 import type { CloudflareAccessEnv } from "../cloudflareAccess"
@@ -48,14 +49,23 @@ export const getSidebarSession = base.handler(async ({ context }) => {
         : deploymentMode === "cloudflare"
           ? getHubUrl(env)
           : null,
-    // Where to let more people in: the Access app's policy in Zero Trust
-    // (workspaces from the hub allow members of the Cloudflare account)
+    // Where to let more people in: the Access apps in Zero Trust (the hub
+    // sets CF_ACCOUNT_ID, other installs land on the account picker)
     addMemberUrl:
       deploymentMode === "luvabase"
         ? env.LUVABASE_POD_ADMIN_URL || null
         : deploymentMode === "cloudflare"
-          ? "https://one.dash.cloudflare.com/"
+          ? env.CF_ACCOUNT_ID
+            ? `https://one.dash.cloudflare.com/${env.CF_ACCOUNT_ID}/access/apps`
+            : "https://one.dash.cloudflare.com/"
           : null,
+    // Off when the worker has no R2 bucket. Workspaces from the hub (which
+    // sets CF_ACCOUNT_ID) set it up again from My apps.
+    attachmentsEnabled: Boolean(getBucket(env)),
+    attachmentsSetupUrl:
+      deploymentMode === "cloudflare" && env.CF_ACCOUNT_ID
+        ? `${getHubUrl(env)}/my-apps`
+        : null,
   }
 
   try {

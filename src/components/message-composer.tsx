@@ -1,6 +1,8 @@
 import { Avatar } from "@/components/avatar"
 import { useWorkspaceMembers } from "@/data/members"
+import { useSidebarSession } from "@/data/session"
 import {
+  alertAttachmentsNotSetUp,
   pickFiles,
   pickImages,
   takePhoto,
@@ -77,6 +79,7 @@ export function MessageComposer({
   const [mentionQuery, setMentionQuery] = useState<string | null>(null)
   const colors = useThemeColors()
   const htmlStyle = useEnrichedHtmlStyle()
+  const { data: sidebarSession } = useSidebarSession()
 
   async function send() {
     const input = inputRef.current
@@ -99,6 +102,10 @@ export function MessageComposer({
   }
 
   async function addAttachments(pick: () => Promise<PickedAttachment[]>) {
+    if (sidebarSession?.attachmentsEnabled === false) {
+      alertAttachmentsNotSetUp(sidebarSession.attachmentsSetupUrl)
+      return
+    }
     const picked = await pick()
     setAttachments((current) => [...current, ...picked])
   }

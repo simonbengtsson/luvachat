@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server"
 import { NATIVE_AUTH_REDIRECT_PREFIX } from "./core/authTokens"
+import { getBucket } from "./core/bucket"
 import {
   createInternalErrorHtmlResponse,
   createInternalErrorResponse,
@@ -108,7 +109,7 @@ async function serveAsset(env: Env, key: string, method: string) {
   if (method !== "GET" && method !== "HEAD") {
     return new Response("Method Not Allowed", { status: 405 })
   }
-  const object = await env.MAIN_BUCKET.get(key)
+  const object = await getBucket(env)?.get(key)
   if (!object) {
     return new Response("Not Found", { status: 404 })
   }

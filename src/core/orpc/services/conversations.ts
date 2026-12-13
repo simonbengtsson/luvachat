@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core"
+import { getBucket } from "../../bucket"
 import { generateId } from "../../generateId"
 import type {
   ConversationNotificationLevel,
@@ -209,10 +210,15 @@ async function deleteBucketObjects(
     return
   }
 
+  const bucket = getBucket(context.env)
+  if (!bucket) {
+    return
+  }
+
   await Promise.allSettled(
     storageKeys.map(async (storageKey) => {
       try {
-        await context.env.MAIN_BUCKET.delete(storageKey)
+        await bucket.delete(storageKey)
       } catch (error) {
         console.error("[attachments] failed to delete object", {
           error,

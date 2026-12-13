@@ -10,14 +10,14 @@ import {
   useSession,
   useWorkspaceMembers,
 } from "@/data/members"
+import { useSidebarSession } from "@/data/session"
 import { useSyncConnectionStatus } from "@/data/sync"
 import { useHasUnreadThreads } from "@/data/threads"
 import type { EnrichedConversation } from "@/data/types"
 import { iconWithClassName } from "@/lib/icons"
 import { automaticContentInset, useIsWideLayout } from "@/lib/layout"
 import { getCredentials } from "@/lib/auth"
-import { orpcClient, signOut } from "@/lib/orpc"
-import { useQuery } from "@tanstack/react-query"
+import { signOut } from "@/lib/orpc"
 import {
   unregisterPushNotifications,
   useNotificationPermission,
@@ -55,14 +55,6 @@ for (const icon of [
   SquarePenIcon,
 ]) {
   iconWithClassName(icon)
-}
-
-function useSidebarSession() {
-  // Loaded by the app layout
-  return useQuery({
-    queryKey: ["sidebar-session"],
-    queryFn: () => orpcClient.getSidebarSession(),
-  })
 }
 
 // Navigation, channels, groups and members. The start page on mobile

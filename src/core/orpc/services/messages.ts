@@ -33,6 +33,8 @@ import {
   type MessageMention,
   type MessageReaction,
 } from "../../schema"
+import { ORPCError } from "@orpc/server"
+import { ATTACHMENTS_SETUP_MESSAGE, getBucket } from "../../bucket"
 import { parseEnrichedHtml } from "../../enrichedHtml"
 import type { OrpcContext } from "../context"
 import { broadcastConversationEvent } from "../realtime"
@@ -250,10 +252,15 @@ async function deleteBucketObjects(
     return
   }
 
+  const bucket = getBucket(context.env)
+  if (!bucket) {
+    return
+  }
+
   await Promise.allSettled(
     storageKeys.map(async (storageKey) => {
       try {
-        await context.env.MAIN_BUCKET.delete(storageKey)
+        await bucket.delete(storageKey)
       } catch (error) {
         console.error("[attachments] failed to delete object", {
           error,
@@ -1085,15 +1092,22 @@ export async function createMessageInConversation(
     context.userId,
   )
 
+  const bucket = getBucket(context.env)
+
   try {
     for (const attachment of attachments) {
+      if (!bucket) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: ATTACHMENTS_SETUP_MESSAGE,
+        })
+      }
       const attachmentId = crypto.randomUUID()
       const contentType = normalizeAttachmentContentType(attachment.contentType)
       const storageKey = `attachments/${attachmentId}-${sanitizeAttachmentFileName(
         attachment.fileName,
       )}`
 
-      await context.env.MAIN_BUCKET.put(storageKey, attachment.bytes, {
+      await bucket.put(storageKey, attachment.bytes, {
         httpMetadata: {
           contentType,
         },

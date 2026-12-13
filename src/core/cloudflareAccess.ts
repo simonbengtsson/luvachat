@@ -12,6 +12,8 @@ export type CloudflareAccessSession = {
 export type CloudflareAccessEnv = Cloudflare.Env & {
   CF_ACCESS_AUD?: string
   CF_ACCESS_JWKS_URL?: string
+  // Set by the hub, for links to the account's Access settings
+  CF_ACCOUNT_ID?: string
 }
 
 function createCloudflareAccessSetupError(): AppError {

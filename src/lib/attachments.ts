@@ -1,7 +1,7 @@
 import * as DocumentPicker from "expo-document-picker"
 import { File as FsFile } from "expo-file-system"
 import * as ImagePicker from "expo-image-picker"
-import { Alert, Platform } from "react-native"
+import { Alert, Linking, Platform } from "react-native"
 
 // What sendMessage accepts: Files on web, base64 on native (React Native
 // can't send Files through oRPC)
@@ -53,6 +53,34 @@ export async function pickFiles(): Promise<PickedAttachment[]> {
       file: asset.file,
     })),
   )
+}
+
+// For workspaces whose worker has no R2 bucket. With a setup URL (workspaces
+// from Luvaflare), offers to open it for whoever manages the workspace.
+export function alertAttachmentsNotSetUp(setupUrl: string | null) {
+  const title = "Attachments aren't available"
+  const intro = "File attachments aren't turned on for this workspace yet."
+  if (!setupUrl) {
+    const message = `${intro} Ask whoever set it up to turn them on.`
+    if (Platform.OS === "web") {
+      window.alert(message)
+    } else {
+      Alert.alert(title, message)
+    }
+    return
+  }
+
+  const message = `${intro} If you manage it, you can turn them on in Luvaflare.`
+  if (Platform.OS === "web") {
+    if (window.confirm(`${message} Open Luvaflare?`)) {
+      window.open(setupUrl, "_blank")
+    }
+  } else {
+    Alert.alert(title, message, [
+      { text: "Not now", style: "cancel" },
+      { text: "Open Luvaflare", onPress: () => Linking.openURL(setupUrl) },
+    ])
+  }
 }
 
 function withinSizeLimit(attachments: PickedAttachment[]) {

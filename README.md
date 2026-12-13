@@ -27,6 +27,8 @@ To restrict access, go to the worker in the Cloudflare dashboard -> domains -> c
 - `CF_ACCESS_AUD`: The Cloudflare Access application audience tag
 - `CF_ACCESS_JWKS_URL`: The Cloudflare Access JWKS URL
 
+Attachments are stored in an R2 bucket bound to the worker as `MAIN_BUCKET`. The bucket is optional: remove the `r2_buckets` binding from `wrangler.jsonc` to run without one, and the app tells people that attachments aren't turned on when they try to add a file. Luvaflare also installs without a bucket when R2 isn't turned on for the account yet, and offers "Set up attachments" on My apps for when it is.
+
 Cloudflare Access decides who can use the app: everyone allowed by the Access policy becomes a member when they first sign in, and is asked for a name if Access doesn't provide one. By default the policy only allows the currently logged in Cloudflare user. Click Manage policy to change it, for example with the "Cloudflare Account Member" selector (requires the Cloudflare identity provider) to give everyone on your Cloudflare account access.
 
 ### Push notifications
