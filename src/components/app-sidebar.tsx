@@ -203,13 +203,16 @@ export function AppSidebar({ variant }: { variant: "page" | "sidebar" }) {
               />
             )
           })}
-          {sidebar?.addMemberUrl && (
-            <SidebarItem
-              onPress={() => Linking.openURL(sidebar.addMemberUrl!)}
-              isSelected={false}
-              icon={<PlusIcon size={18} className="text-muted-foreground" />}
-              label="Add Member"
-            />
+          {sidebar?.manageMembersUrl && (
+            <Pressable
+              onPress={() => Linking.openURL(sidebar.manageMembersUrl!)}
+              role="link"
+              className="self-start px-2 py-1.5 active:opacity-70"
+            >
+              <Text className="text-sm text-muted-foreground web:hover:underline">
+                Manage Members
+              </Text>
+            </Pressable>
           )}
         </SidebarSection>
         <EnableNotificationsCard />

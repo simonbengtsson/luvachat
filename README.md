@@ -14,31 +14,22 @@ Luvachat is your self-hostable team chat app. Think Slack, but smaller and built
 
 ## Getting started
 
-The easiest way to run Luvachat on your own Cloudflare account is [Luvaflare](https://luvaflare.flown.io): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app that lets the members of your Cloudflare account sign in. Come back to the same page to open your workspaces or update them to the latest version.
+Run Luvachat on your own Cloudflare account with [Luvaflare](https://luvaflare.flown.io): sign in with Cloudflare, pick a name and your workspace is ready in a minute. It creates the worker, an R2 bucket for attachments and a Cloudflare Access app for signing in. Come back to the same page to open your workspaces or update them to the latest version.
 
-Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android with "Set up with Cloudflare" or by entering that URL.
+Your workspace works in the browser at its worker URL, and in the Luvachat app for iOS and Android.
 
-### Deploy it yourself
+People sign in with a code sent to their email, and you choose who can on Luvaflare's Members page (also linked from "Manage Members" in the app).
 
-To customize Luvachat, [deploy it from GitHub](https://deploy.workers.cloudflare.com/?url=https://github.com/simonbengtsson/luvachat) or run `bun run deploy:cf`. Without Cloudflare Access it runs in a demo mode with sample members.
+### Running your own changes
 
-To restrict access, go to the worker in the Cloudflare dashboard -> domains -> click Public and change to Restricted. This shows the AUD and JWKS URL to add as worker variables:
+Fork Luvachat, make your changes and build it with Luvaflare's bundle script (clone [Luvaflare](https://github.com/simonbengtsson/luvaflare) next to your fork):
 
-- `CF_ACCESS_AUD`: The Cloudflare Access application audience tag
-- `CF_ACCESS_JWKS_URL`: The Cloudflare Access JWKS URL
+```bash
+cd luvaflare
+LUVACHAT_DIR=../your-fork bun run bundle --out luvachat.tar.gz luvachat
+```
 
-Attachments are stored in an R2 bucket bound to the worker as `MAIN_BUCKET`. The bucket is optional: remove the `r2_buckets` binding from `wrangler.jsonc` to run without one, and the app tells people that attachments aren't turned on when they try to add a file. Luvaflare also installs without a bucket when R2 isn't turned on for the account yet, and offers "Set up attachments" on My apps for when it is.
-
-Cloudflare Access decides who can use the app: everyone allowed by the Access policy becomes a member when they first sign in, and is asked for a name if Access doesn't provide one. By default the policy only allows the currently logged in Cloudflare user. Click Manage policy to change it, for example with the "Cloudflare Account Member" selector (requires the Cloudflare identity provider) to give everyone on your Cloudflare account access.
-
-### Push notifications
-
-By default the worker sends iOS push notifications through the Luvaflare relay, which signs them for the published Luvachat app. To build and publish your own version of the app, change `ios.bundleIdentifier` and `ios.appleTeamId` in `app.json`, and create an APNs key in the Apple Developer portal (Certificates, Identifiers & Profiles -> Keys -> Apple Push Notifications service). Then add these secrets to the worker, which will then send to APNs directly instead of through the relay:
-
-- `APNS_KEY_ID`: The key ID
-- `APNS_TEAM_ID`: Your Apple Developer team ID
-- `APNS_PRIVATE_KEY`: The contents of the downloaded .p8 file
-- `APNS_TOPIC`: Your bundle identifier (defaults to `com.luvabase.luvachat`)
+Upload the file with "Install a custom build" when creating a workspace, or "Upload new build" on My apps for an existing one. Members, attachments and everything else keep working through Luvaflare, and updates never replace your build. The web app gets your changes right away. The iOS and Android app only has the official features unless you also publish your own app.
 
 ## Stack
 
@@ -59,7 +50,7 @@ bun run dev
 
 Build and install the iOS or Android development build once with `bun run ios` / `bun run android`. It then connects to the running dev server. Run a single part with `bun run dev:worker` or `bun run start`.
 
-Workspace setup with Cloudflare OAuth and the push notification relay live in [Luvaflare](https://luvaflare.flown.io), the hub shared with the other Luva apps. Its `bun run deploy` builds the workspace bundle from this repo and deploys it.
+Workspace setup with Cloudflare OAuth and the push notification relay live in [Luvaflare](https://luvaflare.flown.io), the hub shared with the other Luva apps. `bun run deploy` here builds the workspace and publishes it to Luvaflare, without deploying Luvaflare itself, so installs can update to it (Luvaflare is expected in `../luvaflare`, or set `LUVAFLARE_DIR`).
 
 ## Contributions
 

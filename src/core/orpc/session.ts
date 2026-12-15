@@ -7,6 +7,7 @@ import { getBucket } from "../bucket"
 import { getHubUrl, type HubEnv } from "../hub"
 import { getBearerToken } from "../authTokens"
 import type { CloudflareAccessEnv } from "../cloudflareAccess"
+import { recordVisit, type LuvaflareKvEnv } from "../luvaflareKv"
 import {
   DEV_USER_COOKIE_NAME,
   getDeploymentMode,
@@ -16,11 +17,13 @@ import {
 
 type SessionEnv = CloudflareAccessEnv &
   RuntimeEnv &
-  HubEnv & { LUVABASE_POD_ADMIN_URL?: string }
+  HubEnv &
+  LuvaflareKvEnv & { LUVABASE_POD_ADMIN_URL?: string }
 
 export type SessionOrpcContext = ResponseHeadersPluginContext & {
   env: SessionEnv
   request: Request
+  waitUntil: (promise: Promise<unknown>) => void
 }
 
 const base = os.$context<SessionOrpcContext>()
@@ -30,7 +33,7 @@ export const getSession = base.handler(({ context }) =>
 )
 
 export const getSidebarSession = base.handler(async ({ context }) => {
-  const { request, env } = context
+  const { request, env, waitUntil } = context
   const deploymentMode = getDeploymentMode(request, env)
   // Workspaces set up on the hub live at luvachat-<slug>.*.workers.dev
   const hostLabel = new URL(request.url).hostname.split(".")[0]
@@ -49,15 +52,14 @@ export const getSidebarSession = base.handler(async ({ context }) => {
         : deploymentMode === "cloudflare"
           ? getHubUrl(env)
           : null,
-    // Where to let more people in: the Access apps in Zero Trust (the hub
-    // sets CF_ACCOUNT_ID, other installs land on the account picker)
-    addMemberUrl:
+    // Where to let more people in: the hub's Members page for workspaces
+    // from the hub (which sets CF_ACCOUNT_ID). Other installs manage their
+    // own Access rules
+    manageMembersUrl:
       deploymentMode === "luvabase"
         ? env.LUVABASE_POD_ADMIN_URL || null
-        : deploymentMode === "cloudflare"
-          ? env.CF_ACCOUNT_ID
-            ? `https://one.dash.cloudflare.com/${env.CF_ACCOUNT_ID}/access/apps`
-            : "https://one.dash.cloudflare.com/"
+        : deploymentMode === "cloudflare" && env.CF_ACCOUNT_ID
+          ? `${getHubUrl(env)}/members?account=${encodeURIComponent(env.CF_ACCOUNT_ID)}`
           : null,
     // Off when the worker has no R2 bucket. Workspaces from the hub (which
     // sets CF_ACCOUNT_ID) set it up again from My apps.
@@ -70,10 +72,15 @@ export const getSidebarSession = base.handler(async ({ context }) => {
 
   try {
     const session = await getLuvaSession(request, env)
+    const user =
+      deploymentMode === "cloudflare"
+        ? await env.SyncObject.getByName("workspace").getUser(session.id)
+        : null
+    if (user) {
+      waitUntil(recordVisit(env, hostLabel, user))
+    }
     // Cloudflare Access users pick a name after their first sign-in
-    const needsName =
-      deploymentMode === "cloudflare" &&
-      !(await env.SyncObject.getByName("workspace").getUser(session.id))?.name
+    const needsName = deploymentMode === "cloudflare" && !user?.name
     return { ...result, session, needsName, setupError: null }
   } catch (error) {
     if (!isAppError(error)) {

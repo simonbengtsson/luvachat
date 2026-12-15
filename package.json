@@ -16,6 +16,7 @@
     "build": "vite build",
     "check": "tsc --noEmit",
     "build:web": "expo export -p web --output-dir web-dist",
+    "deploy": "cd ${LUVAFLARE_DIR:-../luvaflare} && bun run bundle luvachat",
     "deploy:demo": "bun run build:web && CLOUDFLARE_ENV=demo bun run build && CLOUDFLARE_ACCOUNT_ID=6dcc47e5934e6a1385d53962b267ae85 wrangler deploy",
     "types": "wrangler types",
     "start": "expo start",

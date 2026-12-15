@@ -18,7 +18,11 @@ export default {
   fetch: handleRequest,
 }
 
-async function handleRequest(request: Request, env: Env) {
+async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+) {
   const requestWithId = withRequestId(request)
   const url = new URL(requestWithId.url)
   let userId: string | undefined
@@ -27,7 +31,11 @@ async function handleRequest(request: Request, env: Env) {
     if (url.pathname.startsWith("/sync")) {
       const sessionRpc = await sessionOrpcHandler.handle(requestWithId, {
         prefix: "/sync/orpc",
-        context: { request: requestWithId, env },
+        context: {
+          request: requestWithId,
+          env,
+          waitUntil: ctx.waitUntil.bind(ctx),
+        },
       })
       if (sessionRpc.matched) {
         return sessionRpc.response
