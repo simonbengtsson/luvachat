@@ -20,6 +20,8 @@ Your workspace works in the browser at its worker URL, and in the Luvachat app f
 
 People sign in with a code sent to their email, and you choose who can on Luvaflare's Members page (also linked from "Manage Members" in the app).
 
+AI agents can list conversations and send messages through the MCP server at `https://<your workspace>/mcp`. Agents sign in with OAuth through Cloudflare Access: Claude, ChatGPT and agents that sign in through localhost (such as Claude Code) can connect.
+
 ### Running your own changes
 
 Fork Luvachat, make your changes and build it with Luvaflare's bundle script (clone [Luvaflare](https://github.com/simonbengtsson/luvaflare) next to your fork):

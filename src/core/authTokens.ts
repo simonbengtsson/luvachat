@@ -21,5 +21,10 @@ export async function hashAuthToken(token: string): Promise<string> {
 
 export function getBearerToken(request: Request): string | null {
   const match = request.headers.get("authorization")?.match(/^Bearer (.+)$/)
-  return match ? match[1] : null
+  // Access Managed OAuth tokens (MCP clients) are checked by Access, which
+  // passes the user on as an Access JWT instead
+  if (!match || match[1].startsWith("oauth:")) {
+    return null
+  }
+  return match[1]
 }
